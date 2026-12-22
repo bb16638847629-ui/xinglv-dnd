@@ -1,0 +1,28 @@
+{
+  "format": "xinglv-rules-1",
+  "name": "港城冒险",
+  "skills": {
+    "运动": 1,
+    "察觉": 2
+  },
+  "features": [
+    {
+      "name": "港口向导",
+      "text": "在港区搜寻道路时可向向导求助。"
+    }
+  ],
+  "spells": [
+    {
+      "name": "灯塔微光",
+      "level": 0,
+      "school": "塑能",
+      "use": "攻击",
+      "time": "动作",
+      "range": "60 尺",
+      "mode": "法术攻击",
+      "formula": "1d6 火焰",
+      "description": "自订示例。命中后火星散落，目标发出微光直至你的下回合开始。",
+      "pic": 65
+    }
+  ]
+}

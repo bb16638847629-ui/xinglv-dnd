@@ -50,3 +50,14 @@ ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+## Black Flag Reference Document 1.0
+
+This work includes material taken from the Black Flag Reference Document 1.0 (“BFRD 1.0”) by Kobold Press and available at https://koboldpress.com/Black-Flag-Roleplaying.
+The BFRD 1.0 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode .
+
+Source PDF https://koboldpress.com/wp-content/uploads/2025/07/Black-Flag-Roleplaying-v04_2025_07_01.pdf
+
+English text was extracted for offline search. Layout, tables and spacing may differ from the PDF. Selected class mechanics are adapted and summarized in Chinese. No endorsement is implied.
+
+The optional supplements in the character builder are compatibility references with original brief annotations, not reproductions of the commercial rulebooks.

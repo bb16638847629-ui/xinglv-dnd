@@ -1,4 +1,4 @@
-param([string]$Repository='', [string]$Notes='新增应用更新、下载校验和可选的每日检查。')
+param([string]$Repository='', [string]$Notes='新增多职业、按卡切换规则、技能检定与多来源施法。')
 if($Repository -and $Repository -notmatch '^[A-Za-z0-9-]+/[A-Za-z0-9_-]+$'){throw 'Repository must be owner/name'}
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
@@ -11,6 +11,7 @@ New-Item -ItemType Directory -Force -Path demo,qa/apk | Out-Null
 $dest=(Resolve-Path demo).Path
 $dir=(Resolve-Path qa/apk).Path
 node app/test.cjs
+node app/multi.test.cjs
 node build.mjs
 node app/update.test.cjs
 New-Item -ItemType Directory -Force -Path "$dir/classes","$dir/assets" | Out-Null

@@ -5,7 +5,7 @@ const version=read('android/AndroidManifest.xml').match(/android:versionName="([
 const paths={};
 for(const f of fs.readdirSync('vendor/package/icons'))paths[f.slice(0,-4)]=read('vendor/package/icons/'+f).split(/<svg[^>]*>/)[1].split('</svg>')[0].trim();
 let html=read('app/index.html');
-for(const [key,value] of Object.entries({CSS:read('app/style.css')+'\n'+read('app/book.css'),ICONS:JSON.stringify(paths),RULES:read('app/rules.js').replace("require('./data.json')",()=>read('app/data.json').replaceAll('<','\\u003c')),APP:'const appVersion='+JSON.stringify(version)+';\n'+read('app/roster.js')+'\n'+read('app/ui.js')+'\n'+read('app/book.js')+'\n'+read('app/reference.js')+'\n'+read('app/update.js')+'\n'+read('app/forms.js')}))html=html.replace('/*'+key+'*/',()=>value);
+for(const [key,value] of Object.entries({CSS:read('app/style.css')+'\n'+read('app/book.css')+'\n'+read('app/mobile.css'),ICONS:JSON.stringify(paths),RULES:read('app/rules.js').replace("require('./data.json')",()=>read('app/data.json').replaceAll('<','\\u003c')),APP:'const appVersion='+JSON.stringify(version)+';\n'+'const bfPages='+read('app/bfrd.json').replaceAll('<','\\u003c')+';\n'+read('app/engine.js')+'\n'+read('app/roster.js')+'\n'+read('app/ui.js')+'\n'+read('app/book.js')+'\n'+read('app/reference.js')+'\n'+read('app/update.js')+'\n'+read('app/interface.js')+'\n'+read('app/forms.js')}))html=html.replace('/*'+key+'*/',()=>value);
 for(const name of ['hero','icons','land','party','gear','arcana','sacred','heroes','symbols'])html=html.replace(name+'.png',()=> 'data:image/png;base64,'+fs.readFileSync('art/'+name+'.png').toString('base64'));
 html+='\n<!-- Lucide 0.468.0\n'+read('vendor/package/LICENSE')+'-->';
 fs.mkdirSync('demo',{recursive:true});

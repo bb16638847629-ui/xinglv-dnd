@@ -18,7 +18,7 @@ function importSpells(pack){
  }catch{show('扩展包格式有误',hint('请核对模板中的分组、法术名称、学派和环阶。每包最多 500 个法术，当前法术书未改变。')+buttons(block('packFile','下载模板')))}
 }
 function spellSource(k){
- const v=canon(c,k);if(!v)return '';
+ const v=canon(c,k);if(!v)return '';if(v.extra)return hint(esc(modulesBase.find(m=>m[0]===v.extra)[1]+' · '+v.classes.join('、')+' · 摘要，升环按团内规则结算'));
  const tag=[v.focus?'专注':'',v.ritual?'仪式':'',v.duration,v.parts].filter(Boolean).join(' · ');
  return '<details class="reference"><summary>'+esc(tag)+'<small>'+esc(v.title)+' · '+(edition(c).spells[k]?c.version:'其他版本')+' 原文</small></summary><p>'+esc(v.classes.join('、')+'\n\n'+v.full)+'</p></details>';
 }
@@ -27,8 +27,8 @@ function refArticle(v){
  return '<details class="reference"><summary>'+esc((v.job?v.level+' 级 · ':'')+v.name)+'<small>'+esc([v.job,v.sub?'子职':'',v.title===v.name?'':v.title].filter(Boolean).join(' · '))+'</small></summary><p>'+esc(v.desc)+'</p></details>'
 }
 function referenceBlock(){
- const list=edition(c).refs.filter(x=>x.job===c.job&&x.level<=c.level&&(!x.sub||hasPath(c))).sort((a,b)=>a.level-b.level);
- return section('职业规则',small('refs:0','library','规则库'))+'<details class="reference"><summary>'+c.job+' · '+c.level+' 级及以下（'+list.length+'）<small>含可选特性 · 英文原文</small></summary>'+list.map(refArticle).join('')+'</details>';
+ const list=edition(c).refs.filter(x=>jobsOf(c).some(j=>j.job===x.job&&x.level<=j.level&&(!x.sub||hasPath(j)))).sort((a,b)=>a.level-b.level);
+ return section('职业规则',small('refs:0','library','规则库'))+'<details class="reference"><summary>'+careerLabel(c)+'（'+list.length+'）<small>含可选特性 · 英文原文</small></summary>'+list.map(refArticle).join('')+'</details>';
 }
 function openRefs(i){
  const selector=tab===-1?select('版本','refYear',['2014','2024'],c.version):'';
@@ -49,7 +49,7 @@ function openRefs(i){
 function referenceClick(a,i){
  switch(a){
  case 'refs':openRefs(i);break;
- case 'credit':show('资料来源与许可','<p class="legal">'+esc(attribution+'\n\n'+data.license)+'</p>');break;
+ case 'credit':show('资料来源与许可','<p class="legal">'+esc(attribution+'\n\n'+data.license+'\n\n'+bfPages[0])+'</p>');break;
  case 'bring':{
  const x=edition(c).refs[i],name=x.name.slice(0,40),pic=x.weapon??({'治疗药水':8,'法术书':9,'口粮':30,'绳索':26,'麻绳':26,'丝绳':26,'火把':25,'盾牌':21,'书籍':9,'材料包':27}[name]||(/potion/i.test(x.title)?28:/ring\b/i.test(x.title)?20:/shield/i.test(x.title)?21:/scroll/i.test(x.title)?24:/boot/i.test(x.title)?23:/cloak/i.test(x.title)?10:11));
  commit('已加入背包 · '+name,()=>c.bag.push({name,pic,count:1,type:x.weapon?'武器':/potion|scroll/i.test(x.title)?'消耗品':'装备',note:x.desc.slice(0,500),equipped:false,bonus:0}));break}
