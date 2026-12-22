@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import {sample} from './app/rules.js';
+const read=p=>fs.readFileSync(p,'utf8');
+const version=read('android/AndroidManifest.xml').match(/android:versionName="([\d.]+)"/)[1];
+const paths={};
+for(const f of fs.readdirSync('vendor/package/icons'))paths[f.slice(0,-4)]=read('vendor/package/icons/'+f).split(/<svg[^>]*>/)[1].split('</svg>')[0].trim();
+let html=read('app/index.html');
+for(const [key,value] of Object.entries({CSS:read('app/style.css')+'\n'+read('app/book.css'),ICONS:JSON.stringify(paths),RULES:read('app/rules.js').replace("require('./data.json')",()=>read('app/data.json').replaceAll('<','\\u003c')),APP:'const appVersion='+JSON.stringify(version)+';\n'+read('app/roster.js')+'\n'+read('app/ui.js')+'\n'+read('app/book.js')+'\n'+read('app/reference.js')+'\n'+read('app/update.js')+'\n'+read('app/forms.js')}))html=html.replace('/*'+key+'*/',()=>value);
+for(const name of ['hero','icons','land','party','gear','arcana','sacred','heroes','symbols'])html=html.replace(name+'.png',()=> 'data:image/png;base64,'+fs.readFileSync('art/'+name+'.png').toString('base64'));
+html+='\n<!-- Lucide 0.468.0\n'+read('vendor/package/LICENSE')+'-->';
+fs.mkdirSync('demo',{recursive:true});
+fs.writeFileSync('demo/行旅.html',html);
+fs.writeFileSync('demo/角色卡模板.json',JSON.stringify({format:'xinglv-1',character:sample()},null,2));

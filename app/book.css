@@ -1,0 +1,85 @@
+.arcana{background-image:url(arcana.png)}.sacred{background-image:url(sacred.png)}
+.booknum{display:block;width:100%;position:relative;overflow:hidden;background:linear-gradient(114deg,#0b4036,#155444 80%,#296d54);color:white;border-radius:18px;padding:14px 16px 16px;box-shadow:0 3px 6px #12463b13}
+.booknum .between{font-size:12px;color:#d2eadd}
+.booknum .between span+span{color:#f7d998}
+.booknum .between svg{width:13px}
+.countgrid{display:grid;grid-template-columns:repeat(3,1fr);margin:16px -7px 0;text-align:center}
+.countgrid>div+div{border-left:1px solid #ffffff36}
+.countgrid small{display:block;font-size:12px;color:#e8f2e9;margin-bottom:4px}
+.countgrid strong{font-size:23px;line-height:1.2;color:white}
+.countgrid span{font-size:15px;color:#c1dbd2}
+.countgrid div:nth-child(2) strong:only-of-type:last-child{font-size:15px;line-height:1.85}
+.casterline,.bookSlots,.scope,.bsearch,.spellrow,.spellHead,.scrollrings{display:flex;align-items:center}
+.casterline{justify-content:space-between;padding:5px 0;color:#4c615a;font-size:13px}
+.bookSlots{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:7px}
+.bookSlots button{display:flex;gap:8px;justify-content:center;align-items:center;height:38px;border:1px solid #dce6dd;background:white;color:var(--green);border-radius:11px;font-size:14px}
+.bookSlots button span{font-size:13px;color:#596862}
+.scope{border-bottom:1px solid #d9ded6;margin:12px 0;justify-content:space-between}
+.scope button{height:43px;text-align:center;flex:1;color:#64756d;font-size:14px}
+.scope button.chosen{color:var(--green);font-weight:650;border-bottom:3px solid var(--green)}
+.bsearch{gap:10px}
+.bsearch>div{display:flex;background:white;align-items:center;border-radius:13px;min-width:0;flex:1;padding:0 11px;gap:6px;color:#83908a;border:1px solid #dfe3da}
+.bsearch input{background:none;border:none;padding:10px 2px;color:var(--ink);font-size:14px;margin:0}
+.bsearch button{height:41px;border-radius:13px;padding:0 12px;gap:6px;background:#e0ece4;color:var(--green);font-size:14px}
+.bsearch svg{width:18px}
+.scrollrings{position:relative;gap:6px;overflow:auto;scrollbar-width:none;margin:11px 0 5px}
+.scrollrings .choice{font-size:13px;padding:6px 14px;background:#fff;min-height:35px;border-radius:30px;flex:none}
+.scrollrings .selected{color:#fff;background:var(--green)}
+.groupline .small{font-size:13px;min-width:0;max-width:52%}
+.groupline svg{width:15px}
+.spellHead{gap:8px;margin:12px 1px 8px;font-size:16px}
+.spellHead span{color:#84928c;font-size:13px}
+.spellHead i{height:1px;flex:1;background:#dfe4dc}
+.spellrow+.spellrow{border-top:1px solid var(--line)}
+.spellrow{padding-right:12px;gap:4px}
+.entryMain{gap:11px;padding:11px 0 11px 12px;min-height:66px}
+.entryMain .tile{width:42px;height:42px}
+.spellTail{max-width:44%;min-height:51px;text-align:right;justify-content:end;gap:6px;word-break:break-word}
+.spellTail .formula{font-size:14px}
+.pinned{height:13px;width:13px;color:#ad813f;fill:#ddb771;margin-left:5px}
+.quickPrep{color:var(--green);padding:8px 12px;border:1px solid #b3ccbe;font-size:13px;border-radius:12px}
+.quickPrep.set{background:var(--mint);border-color:transparent}
+.quickPrep svg{width:14px;margin-right:4px}
+.saveFooter{position:sticky;bottom:-22px;padding:1px 0 14px;background:#fffefa;z-index:1}
+#sheet summary{cursor:pointer;font-size:14px;color:var(--green)}
+#sheet details{margin-top:8px}
+#sheet details .artgrid{margin-top:12px}
+#sheet form[data-form^="group"] .entry{padding:8px 13px}
+#sheet form[data-form^="group"] .tile{width:37px;height:37px}
+#sheet form[data-form^="group"] input[type=checkbox]{flex:none}
+@media(max-width:360px){.casterline{font-size:12px}.bookSlots button{gap:5px}.scrollrings .choice{padding-inline:11px}.entryMain{gap:8px}.spellTail .formula{font-size:13px}.countgrid strong{font-size:21px}}
+.booknotice{padding:6px 4px 0;font-size:13px;color:#944829}
+.spellTail .formula{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.spelltext,.roll strong,.entry .right{overflow-wrap:anywhere}
+#sheet .roll>span{flex:none}
+.tile.symbols{background-image:url(symbols.png);background-size:600% 600%}
+.role.hero,.role.portrait{background-image:linear-gradient(90deg,#031d19bd 0%,#071c1755 49%,transparent 82%),url(heroes.png);background-size:cover,300% 300%;background-position:center,var(--col) var(--row);background-repeat:no-repeat}
+.role0{--col:0%;--row:0%}
+.role1{--col:50%;--row:0%}
+.role2{--col:100%;--row:0%}
+.role3{--col:0%;--row:50%}
+.role4{--col:50%;--row:50%}
+.role5{--col:100%;--row:50%}
+.role6{--col:0%;--row:100%}
+.role7{--col:50%;--row:100%}
+.role8{--col:100%;--row:100%}
+.career{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.career .starter{margin:0;aspect-ratio:1.85;border-radius:14px;text-align:left}
+.career .bio{padding:0 10px}
+.career .bio strong{font-size:17px}
+.career .bio .meta{font-size:12px;gap:0;margin:5px 0 0}
+.reference{margin:9px 0;background:#f1f5ed;border-radius:13px;overflow-wrap:anywhere;color:#22483d;font-size:14px}
+.reference summary{padding:12px;font-weight:620;cursor:pointer;line-height:1.5}
+.reference summary small{display:block;font-size:12px;font-weight:400;color:#64736c;margin-left:14px}
+.reference p,.legal{font-size:14px;color:#40574f;line-height:1.65;padding:0 13px 14px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.reference .reference{background:#fffefa;margin:7px}
+.reference .btn{width:calc(100% - 24px);margin:0 12px 12px}
+.scope button{font-size:13px;white-space:nowrap;padding:0 1px}
+.roster .center{gap:12px;display:flex;justify-content:center}
+@media(max-width:360px){.career .bio strong{font-size:15px}.career .bio .meta{font-size:11px}.scope button{font-size:12px}}
+.forest{position:relative}
+.versionButton{position:absolute;right:19px;top:26px;display:flex;align-items:center;gap:6px;padding:0 13px;min-height:40px;background:#112a22ce;border:1px solid #ffedb873;color:#fff3cd;border-radius:22px;font-size:13px}
+.versionButton svg{width:16px;height:16px}
+#updatePanel h3{margin:14px 0 6px}
+#updatePanel progress{width:100%;accent-color:var(--green)}
+.updateNotes{font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}

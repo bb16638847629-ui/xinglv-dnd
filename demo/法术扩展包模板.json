@@ -1,0 +1,30 @@
+{
+  "format": "xinglv-pack-1",
+  "group": "自订扩展",
+  "spells": [
+    {
+      "name": "萤火弹",
+      "level": 0,
+      "school": "塑能",
+      "use": "攻击",
+      "time": "动作",
+      "range": "60 尺",
+      "mode": "法术攻击",
+      "formula": "1d6 火焰",
+      "description": "自订示例。命中后火星散落，目标发出微光直至你的下回合开始。",
+      "pic": 65
+    },
+    {
+      "name": "月光薄纱",
+      "level": 1,
+      "school": "幻术",
+      "use": "辅助",
+      "time": "动作",
+      "range": "触及",
+      "mode": "效果",
+      "formula": "隐匿检定 + 1d4",
+      "description": "自订示例。一名自愿生物的下一次隐匿检定获得加值，持续 1 分钟。",
+      "pic": 98
+    }
+  ]
+}

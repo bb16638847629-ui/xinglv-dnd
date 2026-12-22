@@ -1,0 +1,13 @@
+/qa/
+/vendor/*.tgz
+*.keystore
+*.jks
+*.p12
+*.pem
+.env*
+/outputs/
+/demo/*.apk
+/demo/*.html
+/demo/update.json
+/node_modules/
+/demo/*.zip
