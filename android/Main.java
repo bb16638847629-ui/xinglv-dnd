@@ -10,15 +10,17 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 
 public final class Main extends Activity {
-    static final String HOME="https://appassets.androidplatform.net/index.html";
+    static final String ROOT="https://appassets.androidplatform.net/";
+    static final String HOME=ROOT+"index.html";
     private WebView web;
     private Updater updater;
     private String pending;
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(0xff102e29);
-        getWindow().setNavigationBarColor(0xff102e29);
+        getWindow().setStatusBarColor(0xff111316);
+        getWindow().setNavigationBarColor(0xff111316);
         web=new WebView(this);
+        web.setBackgroundColor(0xff111316);
         WebSettings settings=web.getSettings();
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -28,9 +30,16 @@ public final class Main extends Activity {
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r) {
-                if(HOME.equals(r.getUrl().toString())){
-                    try{return new WebResourceResponse("text/html","UTF-8",getAssets().open("index.html"));}
-                    catch(IOException ignored){}
+                String url=r.getUrl().toString();
+                // Only serve packaged assets from the application origin.
+                if(url.startsWith(ROOT)){
+                    String name=url.substring(ROOT.length());
+                    String type=name.equals("index.html")?"text/html":
+                        name.equals("handbook.woff2")?"font/woff2":
+                        name.matches("[a-z]+[.]png")?"image/png":null;
+                    if(type!=null)try {
+                        return new WebResourceResponse(type,name.equals("index.html")?"UTF-8":null,getAssets().open(name));
+                    } catch(IOException ignored){}
                 }
                 return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
             }

@@ -61,7 +61,7 @@ function armsGuide(c,k,two){
  (c.job==='游荡者'&&(a.finesse||[13,511,530].includes(k)&&!(k===13&&c.version==='2024')))||
  (c.version==='2014'&&(['吟游诗人'].includes(c.job)&&[511,13,527,530].includes(k)||['术士','法师'].includes(c.job)&&[504,516,532].includes(k)||c.job==='德鲁伊'&&[502,504,514,520,528,531,532,533].includes(k))));
  const dmg=mod(c,stat)+bonus,plus=x=>x?' '+signed(x).replace(/^(.)/,'$1 '):'';
- const r={name:w?.name||a.name,base:-1,kind:a.ranged?'远程武器':'近战武器',time:'动作',range:a.range,pic:a.pic,links:[],description:'',rows:[['攻击检定','1d20'+plus(dmg+(trained?prof(c):0))],['命中伤害',(two&&a.two||a.dice)+plus(dmg)+' '+a.type]],tip:abilities[stat]+' '+signed(mod(c,stat))+(trained?'，熟练 '+signed(prof(c)):'，按未熟练计算')+(bonus?'，武器 '+signed(bonus):'')+'。达到目标 AC 即命中。'};
+ const r={name:w?.name||a.name,base:-1,kind:a.ranged?'远程武器':'近战武器',time:'动作',range:a.range,pic:a.pic,links:[],description:'',rows:[['攻击检定','1d20'+plus(dmg+(c.toHit||0)+(trained?prof(c):0))],['命中伤害',(two&&a.two||a.dice)+plus(dmg+(c.toDamage||0))+' '+a.type]],tip:abilities[stat]+' '+signed(mod(c,stat))+(trained?'，熟练 '+signed(prof(c)):'，按未熟练计算')+(bonus?'，武器 '+signed(bonus):'')+'。达到目标 AC 即命中。'};
  if(c.level>=5&&['战士','野蛮人','游侠','圣武士','武僧'].includes(c.job))r.links.push('额外攻击 · 一次攻击动作可攻击 '+(c.job==='战士'?attackCount(c):2)+' 次。');
  if(champion(c))r.links.push('精通重击 · d20 掷出 '+(c.level>=15?'18–20':'19–20')+' 即重击，伤害骰数量翻倍。');
  if(c.job==='游荡者'&&(a.finesse||a.ranged))r.links.push('偷袭 · 满足条件时每回合一次，额外 '+Math.ceil(c.level/2)+'d6。');
@@ -103,9 +103,9 @@ const prof=c=>2+Math.floor(((c.total||c.level)-1)/4);
 const profile=c=>c.third?{...profiles[c.job],magic:3}:profiles[c.job];
 const caps=c=>c.careers?slotLimit(c):progression(c).slots;
 const castMod=c=>mod(c,c.ability??profile(c).magic??3);
-const atk=c=>c.fixed?c.fixed-8:castMod(c)+prof(c);
-const ac=c=>c.conditions.includes('法师护甲')?13+mod(c,1):c.ac;
-const init=c=>mod(c,1)+(c.features.includes('警觉')?(c.version==='2014'?5:prof(c)):0);
+const atk=c=>c.fixed?c.fixed-8:castMod(c)+prof(c)+(c.dcBonus||0);
+const ac=c=>c.careers?defense(c).total:c.conditions.includes('法师护甲')?13+mod(c,1):c.ac;
+const init=c=>mod(c,1)+(c.careers?stoneBonus(c)+(activeCareer(c,'游侠')==='幽域追猎者'?mod(c,4):0)+(activeCareer(c,'游荡者')==='剑客'?mod(c,5):0):0)+(c.features.includes('警觉')&&(!c.careers||featOn(c,'警觉'))?(c.version==='2014'?5:prof(c)):c.careers&&raceOK(c)&&c.race==='兔人'?prof(c):0);
 const clamp=(x,a,b)=>Math.min(b,Math.max(x,a));
 function character(name='艾琳·星落',job='法师',level=5){
  const p=profiles[job],stats=[...p.stats];
@@ -178,11 +178,11 @@ function baseGuide(c,k,ring=catalog[k][1],two=false){
 function damage(c,n){const used=Math.min(c.temp,n);c.temp-=used;c.hp=Math.max(0,c.hp-n+used)}
 function longRest(c){
  const keepFree=c.careers&&!featOn(c,'妖精触碰')&&c.free;
- const hold=c.careers?Object.fromEntries(Object.entries(c.spent).filter(([k])=>!enabled(c,'tce')&&['shadow','telepathy','meta'].includes(k)||!enabled(c,'ftd')&&k==='gift'||!enabled(c,'xge')&&k==='curse'||!enabled(c,'bf')&&k==='augment'||!jobOn(c,'奇械师')&&k==='genius'||!subPaths(c,'法师').includes('剑咏者')&&k==='song')):{};
+ const hold=c.careers?Object.fromEntries(Object.entries(c.spent).filter(([k])=>k==='shadow'&&!featOn(c,'影界触碰')||k==='telepathy'&&!featOn(c,'心灵感应')||k==='meta'&&!enabled(c,'tce')||k==='blood'&&!jobOn(c,'血猎手')||k==='psi'&&!jobOn(c,'灵能使')||k.startsWith('innate')&&!raceOK(c)||!enabled(c,'ftd')&&k==='gift'||!enabled(c,'xge')&&k==='curse'||!enabled(c,'bf')&&k==='augment'||!jobOn(c,'奇械师')&&k==='genius'||!subPaths(c,'法师').includes('剑咏者')&&k==='song')):{};
  if(c.careers)recoverExtra(c,true);
  c.hp=c.max;c.temp=0;c.slots=[...caps(c)];c.free=!!keepFree;c.spent=hold;c.focusName="";delete c.focusId;
  c.hd=Math.min(c.level,c.hd+(c.version==='2014'?Math.max(1,Math.floor(c.level/2)):c.level));
- c.conditions=c.conditions.filter(x=>!['法师护甲','专注','祝福术'].includes(x));
+ c.conditions=c.conditions.filter(x=>!['法师护甲','护盾术','虔诚护盾','加速术','剑歌','专注','祝福术'].includes(x));
 }
 const descriptions={
  0:'向一个生物或物件射出火焰。未被穿戴或携带的易燃物命中后会起火。',
@@ -283,7 +283,7 @@ function targets(d){
  const core=wizard?6+(n-1)*2:0;
  const extra=wizard&&modern&&hasPath(d)?2+Math.max(0,caps(d).length-2):0;
  const prepared=wizard&&modern?[4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25][n-1]:
- d.third?p.prepared:d.job==='奇械师'?Math.max(1,Math.floor(n/2)+castMod(d)): modern||byKnown(d)?p.prepared:!caps(d).length?0:Math.max(1,(d.job==='圣武士'?Math.floor(n/2):n)+castMod(d));
+ d.third||d.job==='灵能使'?p.prepared:d.job==='奇械师'?Math.max(1,Math.floor(n/2)+castMod(d)): modern||byKnown(d)?p.prepared:!caps(d).length?0:Math.max(1,(d.job==='圣武士'?Math.floor(n/2):n)+castMod(d));
  return {prepared,cantrips:p.cantrips,core,extra,known:wizard?core+extra:byKnown(d)?prepared:null};
 }
 function domain(d){
@@ -367,7 +367,7 @@ function validBook(d){
  !text(e.name,36)||!e.name.trim()||!text(e.description,1500)||!text(e.formula,90)||!text(e.range,30)||!text(e.group,24)||
  !schools.includes(e.school)||!uses.includes(e.use)||!actions.includes(e.time)||!['效果','法术攻击',...abilities].includes(e.mode)||
  !spellIds.includes(e.pic)&&!info[e.pic]||!Number.isInteger(e.level)||!rings[e.level]||k<1000&&![data[2014].spells[k]?.level,data[2024].spells[k]?.level].includes(e.level)||
- Object.keys(e).some(key=>!['name','level','school','use','time','range','group','pic','formula','mode','description'].includes(key)))return false;
+ ['focus','ritual'].some(key=>e[key]!=null&&typeof e[key]!=='boolean')||Object.keys(e).some(key=>!['name','level','school','use','time','range','group','pic','formula','mode','description','focus','ritual'].includes(key)))return false;
  }
  const ok=x=>Number.isInteger(x)&&(!!info[x]||x>=1000&&!!b.edits[x]);
  return array(b.known,ok)&&array(b.prepared,ok)&&array(b.always,ok)&&!!b.tags&&typeof b.tags==='object'&&Object.entries(b.tags).every(([k,g])=>ok(Number(k))&&text(g,24));

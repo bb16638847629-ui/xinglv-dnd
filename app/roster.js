@@ -1,29 +1,48 @@
 function initialParty(){
  const w=sample(),p=character('赛菈·晨曦','牧师',4),f=character('布隆·铁砧','战士',3);
  f.version='2014';f.hp-=7;p.hp-=4;
+ w.guard=p.guard=f.guard='auto';p.bag.push({name:'鳞甲',type:'装备',pic:22,count:1,equipped:true,note:'中甲',suit:5});f.bag.push({name:'链甲',type:'装备',pic:22,count:1,equipped:true,note:'重甲',suit:9});
  w.bag.push({name:'月光石',type:'物品',count:1,pic:29,note:'在月光下会发出淡紫色的光。'},{name:'古塔钥匙',type:'物品',count:1,pic:31,note:'通往观星塔。'},{name:'麻绳',type:'物品',count:1,pic:26,note:'50 尺。'});
  return [w,p,f];
 }
 function ensureFields(d){
  d.spent??={};d.spellBonus??=0;d.path??=false;initBook(d);return modernize(d);
 }
-function portrait(d){const n=Object.keys(profiles).indexOf(d.job);return ['mage','priest','fighter'][n]||'role role'+((n-3)%9)}
+function portrait(d){const n=d.artIndex??Object.keys(profiles).indexOf(d.job);return n>=12?'expedition extra'+(n-12):['mage','priest','fighter'][n]||'role role'+((n-3)%9)}
 function roster(){
  const one=(d,i)=>btn('switch:'+i,
- '<div class="portrait '+portrait(d)+'"></div><div class="bio"><div class="between"><strong class="shorten">'+esc(d.name)+'</strong>'+ico('chevron-right')+'</div>'+
- '<div class="meta"><b>Lv. '+d.level+'</b>'+careerLabel(d)+'<i></i>'+esc(d.race)+'</div><div class="health">'+ico('heart')+d.hp+' / '+d.max+'<span class="hair"></span>'+versionLabel(d)+'</div></div>','rosterCard','打开角色 '+d.name);
- return '<div class="forest">'+updateButton()+'<div class="brand">'+ico('feather')+' 行旅</div><h1>我的角色</h1></div><div class="wrap roster">'+
- '<div class="createbar">'+block('new',ico('plus')+'创建角色')+block('import',ico('upload')+'导入角色','alt')+'</div>'+
- state.cards.map(one).join('')+'<div class="center">'+small('template','download','下载角色卡模板')+small('refs:0','library','规则库')+'</div></div>';
+ '<div class="portrait '+portrait(d)+'"></div><div class="plateTint"></div><div class="plateFrame"></div>'+
+ '<div class="plateText"><div class="plateTop">'+ico('rank')+'<span>'+d.level+' 级</span><i></i>'+esc(d.careers.map(q=>jobAlias(q.job)).join(' / '))+'</div>'+
+ '<b class="plateName">'+esc(d.name)+'</b><div class="plateMeta">'+esc(d.race)+'<span>·</span>'+(d.version==='2014'?'5.1':'5.2')+'</div>'+
+ '<div class="plateCount">'+ico('heart')+'<b>'+d.hp+'</b><small>/ '+d.max+'</small>'+meter(d)+'</div></div>','characterPlate');
+ return '<section class="folio"><div class="coverHead"><div class="coverName">'+ico('icosahedron')+'<h1>角色册</h1></div><div class="flex">'+small('import','upload','导入')+ib('folioMenu','ellipsis-vertical','角色册选项')+'</div></div>'+
+ '<div class="filigree"><i></i></div><div class="partyList">'+state.cards.map(one).join('')+'</div>'+
+ btn('new',ico('plus')+'创建角色','newEntry')+
+ '<div class="center misc">'+small('refs:0','book-open','规则库')+'<i></i>'+small('template','download','角色卡模板')+'</div>'+updateButton()+'</section>'
 }
+
+
+
+
+
+
+
 function resourceList(){
  return card(resources(c).map((r,i)=>row('power:'+i,({arcane:'sparkles',wind:'wind',surge:'zap',divine:'sun'})[r.id]||'sparkles',r.name,r.text,'<b class="count">'+(r.max===Infinity?'不限':r.left+' / '+r.max)+'</b>')).join(''));
 }
 function abilityPanel(){
- return (resources(c).length?section('职业能力')+resourceList():'')+section('特性与专长',small('edit','pencil','编辑'))+
- card(features(c).map(f=>'<div class="pad"><div class="flex"><span class="mini">'+ico(f.icon)+'</span><b>'+esc(f.title)+'</b></div><p class="hint" style="margin-top:6px">'+esc(f.text)+'</p></div>').join('')+
- (c.notes?'<div class="pad" style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.notes)+'</div>':'')||empty('还没有可用特性'));
+ const race=raceRows(c).find(r=>r.name===c.race&&r.pack===(c.racePack||'')),innateNames=innate(c).map(x=>spellDef(c,x.k).name).join('、');
+ const entries=careerFeatures({...c,features:[]});
+ return section('专长',small('pickFeat','search','选择专长'))+card(pickedList(c)||row('pickFeat','circle-plus','添加专长','搜索名称或按规则书选择'))+
+ section('起源',small('edit','pencil','编辑'))+card('<div class="pad"><b>'+esc(tagLine(c.race,c.background))+'</b><p class="hint">'+esc(raceOK(c)?race?.note||'自定义种族':'来源已暂停')+'</p>'+(innateNames?'<div class="sub">种族法术 · '+esc(innateNames)+'</div>':'')+'</div>')+
+ (resources(c).length?section('可用能力')+resourceList():'')+section('职业特性')+
+ card(entries.map(f=>'<details class="featureLine"><summary>'+esc(f.title)+'</summary><p class="readable">'+esc(f.text)+'</p></details>').join('')||empty('暂无职业特性'))+
+ (c.notes?section('其他特性与笔记')+card('<div class="pad readable">'+esc(c.notes)+'</div>'):'')+referenceBlock()
 }
+
+
+
+
 function power(i){
  const r=resources(c)[i];
  let body=hint(r.text)+panel(roll('剩余次数',r.max===Infinity?'不限':r.left+' / '+r.max)+roll('恢复时机',r.recharge));
@@ -96,10 +115,9 @@ function specialForm(form){
 }
 function spend(id){c.spent[id]=(c.spent[id]||0)+1}
 const artLabels={8:'治疗药水',9:'书籍',10:'斗篷',11:'背包',20:'戒指',21:'盾牌',22:'头盔',23:'靴子',24:'卷轴',25:'火把',26:'绳索',27:'钱袋',28:'魔药',29:'宝石',30:'口粮',31:'钥匙'};
+Object.assign(artLabels,Object.fromEntries('火焰魔杖 闪电魔杖 奥术魔杖 自然魔杖 魔法权杖 自然法杖 火焰法杖 治疗法杖 板甲 皮甲 纹章盾 链甲 项链 腰带 护腕 巫师帽'.split(' ').map((title,i)=>[800+i,title])));
 function iconChooser(x){
  const selected=artLabels[x.pic]?x.pic:11;
  return '<div id="artChooser"><div class="caption">物品图标</div><div class="artgrid">'+Object.entries(artLabels).map(([k,t])=>'<label title="'+t+'"><input type="radio" name="pic" value="'+k+'" aria-label="'+t+'" '+(+k===selected?'checked':'')+'>'+tile(+k)+'</label>').join('')+'</div></div>';
 }
-function newCharacter(){
- show('创建角色',section('选择起始职业')+'<div class="career">'+Object.entries(profiles).map(([job,p],i)=>btn('start:'+i,'<div class="portrait '+portrait({job})+'"></div><div class="bio"><strong>'+job+(job==='机械师'?' · Black Flag':'')+'</strong><div class="meta">生命骰 d'+p.die+'</div></div>','rosterCard starter')).join('')+'</div>');
-}
+function newCharacter(){pickJob('',j=>editor(false,j))}

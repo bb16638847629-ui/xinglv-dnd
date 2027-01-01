@@ -61,3 +61,11 @@ Source PDF https://koboldpress.com/wp-content/uploads/2025/07/Black-Flag-Rolepla
 English text was extracted for offline search. Layout, tables and spacing may differ from the PDF. Selected class mechanics are adapted and summarized in Chinese. No endorsement is implied.
 
 The optional supplements in the character builder are compatibility references with original brief annotations, not reproductions of the commercial rulebooks.
+
+## 规则索引、字形与插画
+
+中文名称、版本归属、专长分类，以及物品稀有度和同调标记的核对参考了 [5E 不全书](https://5echm.kagangtuya.top/webhelpcontents.htm)。应用使用自己的中文速查摘要。未随包分发该站完整规则书或网站资源。第三方职业、试玩职业和扩展选项请按所用版本与主持人约定核对。
+
+界面标题使用 [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto+Serif+SC) 的离线字形子集，采用 SIL Open Font License 1.1。构建时将版权及许可文本嵌入应用，源码中的许可文件为 `vendor/serif/OFL.txt`。
+
+预览版新增的职业插画和装备图标为本项目生成的美术素材，存放在 `art/expedition.png` 和 `art/relics.png`。插画用于分辨角色和物品，不代表规则属性。

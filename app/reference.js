@@ -36,8 +36,11 @@ function openRefs(i){
  const refresh=()=>{
  const year=$('#refYear')?val('refYear'):c.version,group=val('refType'),query=val('refSearch').toLowerCase();
  $('#jobWrap').hidden=group!=='职业';
- const list=data[year].refs.map((x,n)=>({...x,n})).filter(x=>x.group===group&&(!x.job||x.job===val('refJob'))&&[x.name,x.title,x.desc].join(' ').toLowerCase().includes(query)).sort((a,b)=>a.level-b.level);
+ const list=data[year].refs.map((x,n)=>({...x,n,name:group==='魔法物品'&&x.group===group?magicTemplate({...c,version:year},x).name:x.name})).filter(x=>x.group===group&&(!x.job||x.job===val('refJob'))&&[x.name,x.title,x.desc].join(' ').toLowerCase().includes(query)).sort((a,b)=>a.level-b.level);
  const items=['装备','魔法物品'].includes(group);
+  if(group==='专长'||group==='种族'){const d={...c,version:year};const rows=group==='专长'?featOptions(d):raceRows(d);
+ const items=rows.filter(x=>[x.name,x.book,x.type,x.en,x.note,x.need].join(' ').toLowerCase().includes(query));
+ $('#refList').innerHTML=hint(items.length+' 条 · '+year+' 版')+items.map(x=>'<details class="reference"><summary>'+esc(x.name)+'<small>'+esc(tagLine(x.type,x.book,x.speed?x.speed+' 尺':''))+'</small></summary>'+(x.need?hint('前提 · '+esc(x.need)):'')+'<p>'+esc(x.note)+'</p></details>').join('');return}
  $('#refList').innerHTML='<div class="between">'+hint(list.length+' 条 · '+year+' 版')+small('credit','info','来源')+'</div>'+list.map(x=>{
  if(!items)return refArticle(x);
  const a=data[year].arms[x.weapon];
@@ -49,10 +52,10 @@ function openRefs(i){
 function referenceClick(a,i){
  switch(a){
  case 'refs':openRefs(i);break;
- case 'credit':show('资料来源与许可','<p class="legal">'+esc(attribution+'\n\n'+data.license+'\n\n'+bfPages[0])+'</p>');break;
+ case 'credit':show('资料来源与许可','<p class="legal">'+esc('中文名、分类与前提参照 5E 不全书（5echm.kagangtuya.top）。扩展选项含自编速记。\n\n'+attribution+'\n\n'+data.license+'\n\n'+bfPages[0])+'</p>');break;
  case 'bring':{
- const x=edition(c).refs[i],name=x.name.slice(0,40),pic=x.weapon??({'治疗药水':8,'法术书':9,'口粮':30,'绳索':26,'麻绳':26,'丝绳':26,'火把':25,'盾牌':21,'书籍':9,'材料包':27}[name]||(/potion/i.test(x.title)?28:/ring\b/i.test(x.title)?20:/shield/i.test(x.title)?21:/scroll/i.test(x.title)?24:/boot/i.test(x.title)?23:/cloak/i.test(x.title)?10:11));
- commit('已加入背包 · '+name,()=>c.bag.push({name,pic,count:1,type:x.weapon?'武器':/potion|scroll/i.test(x.title)?'消耗品':'装备',note:x.desc.slice(0,500),equipped:false,bonus:0}));break}
+ const x=edition(c).refs[i];pickItems(x.group==='魔法物品',x.group==='魔法物品'?magicTemplate(c,x):standardItem(c,x));break}
+
  case 'pack':show('导入法术扩展包',hint('导入到「'+esc(c.name)+'」的法术书，按包名分组。导入后可逐个选择准备状态。')+buttons(block('packFile','下载模板','alt'),block('import','选择 JSON 文件')));break;
  case 'packFile':download('pack');break;
  default:return false;

@@ -1,10 +1,10 @@
 // Only the native client can download and present a package to Android.
 let updateState={state:'idle'};
-const nativeUpdates=typeof window.Travel?.update==='function';
+const nativeUpdates=!(typeof appVersion==='string'&&appVersion.includes('preview'))&&typeof window.Travel?.update==='function';
 const wantsChecks=()=>{try{return localStorage.getItem('xinglv.updates.daily')==='1'}catch{return false}};
 function updateButton(){
  if(!nativeUpdates)return '';
- return btn('updates',ico('download')+'<span id="updateBadge">'+updateLabel()+'</span>','versionButton');
+ return btn('updates','<span>行旅 v'+esc(appVersion)+'</span><span id="updateBadge" aria-live="polite">'+esc(updateLabel())+'</span>','releaseLink');
 }
 function updateLabel(){
  return ({available:'有新版本',ready:'安装新版',loading:'下载中',verifying:'校验中',checking:'检查中'})[updateState.state]||'检查更新';

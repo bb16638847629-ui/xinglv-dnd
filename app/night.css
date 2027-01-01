@@ -1,0 +1,90 @@
+/* 行旅 · 暗色手册 */
+@font-face{font-family:Handbook;src:url(handbook.woff2) format('woff2');font-weight:500 900;font-display:swap}
+:root{color-scheme:dark;--ink:#f3ecdd;--paper:#121416;--line:#353638;--gold:#d4b279;--green:#dbbd87;--muted:#a7a7a9;--mint:#312b22;--red:#f08b80;--edge:#65523b;--panel:#1c1e21;--metal:#a88b5d;--serif:Handbook,"Noto Serif CJK SC",serif;--faint:#2c2e30;--cold:#9ec5df;--light:#ffe6b9;background:#080a0c;color:var(--ink);font-size:15px}
+#phone,main{background:var(--paper)}main{background-image:radial-gradient(ellipse 97% 312px at 42% 0,#282a2c77,transparent),linear-gradient(108deg,#17181b33,#14161922)}
+:where(button,a,input,select,textarea):focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+button:hover{filter:brightness(1.06)}button:active{opacity:.85;filter:brightness(1.28)}svg{stroke-width:1.7}
+h1,h2,.heading .grow,.pickHead b,.heroName,.plateName{font-family:var(--serif);font-weight:650;letter-spacing:.04em}
+header,.pickHead,.coverHead{background:transparent;color:var(--ink)}header{padding:9px 14px 8px 18px;min-height:62px;border-bottom:1px solid #463e33}header h1{font-size:24px}header .small,header .icon{color:var(--gold)}
+/* 角色册 */
+.folio{padding:0 var(--gutter);position:relative}.coverHead,.coverName,.plateTop,.plateMeta,.plateCount,.newEntry{display:flex;align-items:center}
+.coverHead{height:73px;justify-content:space-between;margin-right:-10px}.coverName{gap:12px}.coverName svg{width:32px;height:35px;color:var(--gold)}.coverName h1{font-size:26px;letter-spacing:.11em}.coverHead .flex{gap:3px}.coverHead .small{color:#dbc69e;font-size:14px}.coverHead .icon{color:#c6b694}.coverHead .icon svg{height:19px}
+.filigree{height:12px;position:relative;margin:-6px 0 15px;display:flex;align-items:center;gap:10px;justify-content:center}
+.filigree:before,.filigree:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#94774c)}.filigree:after{transform:rotate(180deg)}.filigree i,.misc i{position:relative;display:block;background:var(--gold);width:6px;height:6px;transform:rotate(45deg);box-shadow:0 0 0 2px var(--paper),0 0 0 3px #765d39}
+.partyList{display:grid;gap:15px}.characterPlate{position:relative;display:block;isolation:isolate;overflow:hidden;border-radius:6px;background:#222328;min-height:clamp(137px,38vw,174px);text-align:left;box-shadow:0 3px 10px #0003}
+.characterPlate>.portrait,.playTop>.portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;box-shadow:none;border-radius:0;z-index:-3;filter:saturate(.9)}
+.characterPlate>.portrait.mage,.playTop>.portrait.mage{background-size:cover,cover,cover;background-position:center,center,74% 36%}
+.characterPlate>.portrait.priest,.characterPlate>.portrait.fighter,.playTop>.portrait.priest,.playTop>.portrait.fighter{background-size:cover,cover;background-position:center,73% 10%}
+.characterPlate>.portrait.fighter,.playTop>.portrait.fighter{background-position:center,73% 92%}
+.characterPlate>.role.portrait,.playTop>.role.portrait{background-size:cover,300% auto;background-position:center,var(--col) var(--row)}
+.plateTint,.plateFrame{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.plateTint{background:linear-gradient(90deg,#111418f5,#101318d1 31%,#11121563 57%,#12131504 79%),linear-gradient(0deg,#0e1013ac,transparent 40%)}
+.plateFrame{border:1px solid #ba9b676a;border-radius:6px;z-index:1;background:linear-gradient(122deg,#eac88609,transparent 45%)}.plateFrame:before,.plateFrame:after{content:"";position:absolute;width:10px;height:10px;border:solid #debf88aa;border-width:1px 0 0 1px;top:5px;left:5px;border-top-left-radius:2px}
+.plateFrame:after{inset:auto 5px 5px auto;transform:rotate(180deg)}
+.plateText{padding:17px 0 17px 20px;width:65%;line-height:1.28;text-shadow:0 2px 7px #08090b;position:relative}
+.plateTop{font-size:13px;color:#ebcc90;gap:7px;font-weight:500;line-height:20px}.plateTop svg{width:14px;height:17px;margin-left:-1px;fill:#e5bc6933}
+.plateTop i{background:#a3855f;width:1px;height:11px;margin:0 2px}.plateName{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#fff3d9;font-size:clamp(22px,6.1vw,27px);line-height:1.48;letter-spacing:.035em;margin-top:4px}
+.plateMeta{font-size:13px;gap:8px;line-height:20px;color:#d3d1cc;margin-top:1px}.plateMeta span{color:#a29682}.plateCount{gap:5px;line-height:20px;margin-top:16px;font-size:15px}.plateCount svg{color:#ed7867;height:14px;width:14px;fill:#cb554a;stroke-width:1}.plateCount b{font-weight:630}.plateCount small{font-size:13px;color:#d4cfc4}.slimHealth{background:#e4cdba35;border-radius:1px;height:4px;max-width:71px;margin-left:7px}.slimHealth>div,.track div{background:linear-gradient(90deg,#ab3f38,#ec7865);border-radius:1px}
+.newEntry{margin-top:17px;color:#efd39b;font-weight:550;min-height:50px;justify-content:center;gap:9px;width:100%;border:1px solid #8d754f;background:linear-gradient(180deg,#3c332442,#332b216e);border-radius:5px;letter-spacing:.09em;font-size:16px}.newEntry svg{width:18px;height:18px}.folio .misc{gap:18px;margin:14px 0 0}.folio .misc .small{font-size:13px;color:#b7ae9f;gap:7px}.misc i{height:4px;width:4px;background:#77664c;box-shadow:none}
+.playTop{position:relative;isolation:isolate;background:#111316;min-height:166px;overflow:hidden;padding:4px 18px 27px}.playTop .plateTint{background:linear-gradient(90deg,#111416dd 0%,#111416aa 31%,#11141614 70%),linear-gradient(0deg,var(--paper),#11131638 38%,#11131600 68%,#111316bb)}
+.homeBar{margin:-2px -9px 3px}.homeBar .icon,.homeBar .small{color:#fff0d6;text-shadow:0 2px 5px black}.homeBar .small{gap:5px}.homeBar .flex{gap:4px}.identity{padding:2px 0;max-width:72%}.heroName{font-size:25px;letter-spacing:.03em;text-shadow:0 1px 6px #080706}.heroName svg{color:#e9cb99}.identity .grow>div{font-size:13px;color:#e1d9cc;margin:4px 0 0;text-shadow:0 1px 5px #000}.yearSwitch{color:#e6c58f;border:none;padding:6px 0 8px;line-height:1.35;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:550}.yearSwitch:first-line{color:inherit;font-size:inherit}.yearSwitch svg{height:15px;width:15px}
+/* 共用控件 */
+.card,.choicesCard,.quotas,.coreStats button,.addGear .icon{background:var(--panel);border-color:var(--line);border-radius:8px;box-shadow:none}
+.entry .grow>b,.pickEntry b,.spellrow .grow>b{font-weight:550}.entry .grow>b,.pickEntry b,.spellrow .grow>b,.spellQuota summary b{color:#f1ebde}.entry .sub,.sub,.spellrow .sub,.fine,.talents small,.module small,.reference summary small{color:var(--muted)}.arrow{color:#868279}
+.sect{gap:10px;min-height:37px}.sect h2{font-family:var(--serif);font-size:17px;letter-spacing:.065em;line-height:1.45;color:#f0ddba;display:flex;align-items:center;gap:9px}
+.sect h2:before{content:"";width:5px;height:5px;display:block;background:#d2ae73;transform:rotate(45deg);margin-left:3px;box-shadow:0 0 0 2px var(--paper),0 0 0 3px #6a5739}
+.sect:after{content:"";height:1px;background:linear-gradient(90deg,#695740aa,transparent);flex:1;order:1}.sect>*:nth-child(n+2){order:2}.sect .small{font-size:13px;color:#cfb78f}.sect .small svg{width:16px;height:16px}
+.formula,.spellTail .formula{color:#e5cea5;font-size:14px;font-weight:550}.tile,.entry>.tile,.spellrow .tile{border-radius:6px;box-shadow:0 0 0 1px #a58b5c59,inset 0 0 5px #100a0855}
+nav{background:#16181b;border-color:#4b4236;box-shadow:0 -5px 12px #0002;padding:3px 4px calc(5px + env(safe-area-inset-bottom))}nav button{position:relative;color:#949596;font-size:12px}nav button.active,nav button.active span{color:var(--gold);background:none}nav button.active:before{content:"";position:absolute;top:-4px;left:24%;right:24%;height:2px;background:linear-gradient(90deg,transparent,var(--gold) 23%,var(--gold) 77%,transparent);box-shadow:0 2px 12px #d5aa5833}nav button.active svg{stroke-width:1.9}nav button span{margin:auto auto 1px}
+.btn,.choice.selected,.options .selected,.swipe .choice.selected,.scrollrings .choice.selected,.tabrow .selected{background:#d6b579;color:#211d16;border-color:#d6b579;border-radius:7px}
+.btn{font-weight:620;min-height:46px}.btn.alt,.alt,.btn.danger,.choice,.swipe .choice,.scrollrings .choice,.tabrow .choice{background:#26282c;color:#d7d7d6;border:1px solid #3a3b3d;border-radius:7px}
+.btn.alt{color:#e0c99f;background:#302b24;border-color:#66563e}.btn.danger{color:#ec9084;background:#372523;border-color:#683b35}.choice.selected,.tabrow .choice.selected{color:#efd39c;background:#433522;border-color:#b38f54}
+.options .choice:has(input:checked){color:#efd39c;background:#3e3324;border-color:#9a7c50}input[type="checkbox"],input[type="radio"]{accent-color:#d7b57e}
+.tabsBar{margin-top:0;background:#181a1d;border-color:var(--line)}.tabsBar .current{color:#e6c78d}.tabsBar .current:after{background:linear-gradient(90deg,transparent,#e2bc78 30%,#e2bc78 70%,transparent);left:11%;right:11%;height:2px}.tabsBar button{color:#aaa9a7}
+#phone .play .vital{margin-top:-15px;border-color:#594a36;border-radius:9px;box-shadow:inset 0 0 0 2px #1b1c1d;background:linear-gradient(124deg,#222427,#1c1e20)}
+.hp .heart{color:#df695c}.hp strong{color:#f9f0df}.hp .total,.temp{color:#bcb7ac}.track{background:#503533;height:6px;border-radius:2px}.step,.step.neg{border-radius:6px;background:#252c27;color:#8dc0a3;border:1px solid #45564a}.step.neg{background:#362625;border-color:#6a413b;color:#ef8b7e}.stats button:nth-child(n) svg{color:#c3a97e}.stats b{color:var(--ink);font-size:20px}.stats small{color:#aaa8a3}
+.undertone button{color:#beb6a8}.undertone svg{color:#cdb483}.undertone b{color:var(--ink)}.undertone .lit{color:#ebc583}.stateTag{color:#b8cde0;background:#202b34;border:1px solid #364859;border-radius:5px}
+.trio{border-color:#35393e;background:linear-gradient(90deg,#1b2025,#1b1e22);padding:2px 4px;row-gap:0}.trio .center{font-size:13px;color:#d3d6d9}.trio strong{color:#b3d5e9;font-size:15px;font-weight:650}.trio em{font-size:13px}.gem{background:#18191b;border-color:#555f69;height:11px;width:11px;border-radius:1px}.gem.on{border-color:#88b5d3;background:conic-gradient(#7499af 25%,#507189 0 50%,#76a2bf 0 75%,#bde2f6 0);box-shadow:0 0 6px #87cef22b}
+.spellQuota summary{color:#b3aca1}.spellQuota summary b.over{color:var(--red)}.bookSlots button{background:#202932;color:#b4d3e7;border:1px solid #33414f;border-radius:6px}.bookSlots button span{color:#bcc8d5}.lookup,.bsearch>div,.bsearch button{background:#1c1e21;border-color:var(--line);color:#b9b9ba;border-radius:7px}.bsearch button{color:#d8bc8d}.lookup input,.bsearch input{color:#ede7dc}.lookup input::placeholder,.bsearch input::placeholder{color:#929599}
+.spellHead{margin-top:16px;margin-bottom:8px}.spellHead b{font:650 15px/1.45 var(--serif);color:#edd6ad;letter-spacing:.05em}.spellHead i{background:var(--line)}.spellHead span{color:#9a968c}.leftSlots{color:var(--cold)}.quickPrep,.quickPrep.set,.medal,.itemSigil,.itemSigil.enchanted{background:#302a22;color:#dbbc85;border:1px solid #50412c;border-radius:6px}.quickPrep.set,.itemSigil{background:#282e35;color:var(--cold);border-color:#3b444e}.itemSigil.enchanted{color:#cdafd8;background:#342839;border-color:#4e3f53}
+.bagInfo>*+*{border-color:var(--line)}.bagInfo b{color:#e5d4b5}.coreStats{border-color:var(--line);border-radius:7px}.coreStats button{border-radius:0}.coreStats strong,.talents strong{color:#e1bd80}.talents button,.talents button:nth-child(odd),.module{border-color:var(--line)}.talents button span b{font-weight:500}
+/* 选择器、编辑及结算 */
+dialog,dialog#chooser,#sheet{background:#1a1c1f;color:var(--ink);border-top:1px solid #6c593b;box-shadow:0 -6px 60px #0004}
+dialog::backdrop{background:#08090baf}.heading,.pickHead,.pickFoot,.stickySubmit,.saveFooter{background:#1a1c1f;border-color:var(--line)}
+.heading .grow,.pickHead b{color:#f1e2c5}.heading .icon{color:#beb6a9;background:#292b2f}.pickHead .icon,.pickEntry.chosen .arrow{color:var(--gold)}.pickEntry.chosen{background:#302b23}.pickEntry .flag{color:#dec089;font-size:12px}
+#pickCount{color:var(--muted);border-color:#363739}.pickEntry+.pickEntry{border-color:#353638}.pickBody>.btn{width:calc(100% - 32px);margin:14px auto}
+label,.staticField{color:#c6c2ba}.staticField b{color:var(--ink)}
+input:not([type="checkbox"],[type="radio"],[type="search"],[type="hidden"]),select,textarea,.pickFilters select,.pickFilters select:focus,#sheet input[type="search"]{background:#212428;color:var(--ink);border:1px solid #414347;border-radius:7px;outline-color:var(--gold)}
+input::placeholder,textarea::placeholder{color:#878990}input[type="checkbox"]{width:17px;height:17px}
+.panel,.effects,.chargeStepper .icon,.mini{background:#25282d;border:1px solid #383c41;border-radius:8px;color:#dfdcd4}
+.panel .roll,.panel .roll strong,.roll strong{color:var(--ink)}.roll+.roll{border-color:#3b3c3f}.roll strong,.panel .roll strong{color:#e2c694}.roll span{color:#cac5bd}.panel .hint,.hint,.caption,#sheet .sub{color:#aeaead}.readable,.spelltext,.reference p,.reference,.legal{color:#c5c5c4}.reference,.reference .reference{background:#22252a;border:1px solid #35383b}.reference summary{color:#dad3c7}.effects,.effects p{color:#c6d3dd}.stateTag,.choice,.options .choice{white-space:normal}.effects p+p{border-color:#3e454d}.acTotal strong{color:#e8c994}.acTotal{gap:12px}
+#toast{background:#eee5d5;color:#211f1c;border-radius:8px;box-shadow:0 3px 18px #0006}#toast button{color:#704821;font-weight:700}#sheet .selected,#sheet .choice:has(input:checked){color:#efd39c}.empty{color:var(--muted)}.artgrid input:checked+.tile{outline-color:var(--gold)}.artgrid input:checked+.tile:after{background:var(--gold);color:var(--paper)}
+/* 在插画前保留不受遮挡的文字区 */
+.homeBar .flex .small{position:absolute;top:112px;left:131px;padding:3px 8px;min-height:32px;border:1px solid #aa8a53aa;border-radius:5px;background:#17171999;font-size:12px;color:#e6c58f;gap:2px;z-index:1}.homeBar .icon{background:#11131570;width:35px;height:35px;margin-right:3px}
+.homeBar{min-height:42px}.homeBar .flex .small svg{width:14px;height:14px}
+@media(max-width:365px){.homeBar .flex .small{left:123px;top:110px}.coverHead{height:64px}.coverName h1{font-size:24px}.plateText{padding:14px 0 14px 18px}.plateCount{margin-top:11px}.partyList{gap:12px}.plateName{font-size:21px}.trio .center{gap:4px}.trio strong,.trio em{font-size:13px}.gem{width:10px;height:10px}.step,.step.neg{width:40px}.playTop{padding-inline:15px}.playTop .identity{max-width:74%}.heroName{font-size:22px}.vital .stats b{font-size:17px}.sect h2{font-size:16px}}
+@media(max-width:339px){.homeBar .flex .small{left:115px}.plateCount{max-width:74%}.playTop .identity{max-width:70%}.spellQuota summary{gap:7px;padding:0 8px;font-size:12px}.spellQuota summary b{font-size:13px}}
+@media(min-width:600px){#phone{max-width:440px}dialog,#chooser{max-width:440px}}
+
+header .icon{background:transparent;color:var(--gold)}header .icon:active{background:#3e3629}
+.playTop .homeBar .flex .small{top:auto;bottom:24px;left:130px}
+.bag .swipe{padding-right:8px}.bag .swipe .choice{padding:5px 10px;font-size:13px}.bagInfo small svg{color:var(--gold)}
+.card .pad,.panel .sub{overflow-wrap:anywhere}.pickScroll .roll span,.panel .roll span{flex-shrink:1}
+@media(max-width:365px){.playTop .homeBar .flex .small{left:120px}.bag .swipe .choice{padding-inline:9px}}
+
+.tile.relic{background-image:url(relics.png);background-size:400% 400%}
+
+.identity .grow>.heroLine{display:flex;align-items:center;gap:14px;margin:3px 0 0;flex-wrap:wrap}
+.heroLine .small{padding:3px 8px;min-height:30px;border:1px solid #aa8a53a6;border-radius:5px;background:#16171790;font-size:12px;color:#e6c58f;gap:3px}.heroLine .small svg{width:14px}
+
+.portrait.expedition{background-image:url(expedition.png);background-size:200% auto;background-position:var(--ex) var(--ey)}
+.extra0{--ex:0%;--ey:8%}.extra1{--ex:100%;--ey:2%}.extra2{--ex:0%;--ey:66%}.extra3{--ex:100%;--ey:66%}
+.pickEntry .portrait.expedition{background-size:auto 200%;background-position:var(--ex) var(--thin-y,0%)}
+.pickEntry .extra2,.pickEntry .extra3{--thin-y:100%}
+
+.portraitPicker{display:flex;align-items:center;gap:13px;margin-bottom:12px;color:var(--ink);width:100%;text-align:left}.portraitPicker .portrait{width:110px;height:55px;border-radius:6px}.portraitPicker small{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.portraitPicker .portrait.role,.pickBody .portrait.role{background-size:cover,300% 300%}
+.portraitPicker .portrait.mage{background-size:cover,cover,cover}.portraitPicker .portrait.priest,.portraitPicker .portrait.fighter{background-size:cover,cover}
+.pickEntry:has(.portrait) .fine{color:#bebdbc}.pickEntry .portrait{width:77px;height:50px}.pickEntry .portrait.role{background-size:cover,300% 300%}
+.folio .releaseLink{display:flex;gap:12px;align-items:center;justify-content:center;min-height:46px;max-width:100%;margin:0 auto 12px;padding:0 14px;color:var(--muted);font-size:12px;background:transparent;border:0}
+.releaseLink #updateBadge{color:var(--gold);font-size:13px}.releaseLink:active{background:#ddbd7e0d}

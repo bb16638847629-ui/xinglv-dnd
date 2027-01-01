@@ -1,7 +1,16 @@
 const $=s=>document.querySelector(s), page=$('#page'),sheet=$('#sheet'),toast=$('#toast');
 const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const ico=(key,cls='')=>`<svg class="${cls}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths[key]||paths.star}</svg>`;
+Object.assign(paths,{
+ icosahedron:'<path d="M12 1 22 6.8 22 17.5 12 23 2 17.5 2 6.8Z M2 6.8 12 4.8 22 6.8 17.9 15 12 23 6.1 15 2 6.8M6.1 15 12 4.8 17.9 15ZM12 1V4.8M2 17.5 6.1 15M22 17.5 17.9 15" style="stroke-width:1.3"/>',
+ rank:'<path d="M12 1 20 12 12 23 4 12ZM4 12H20M12 1V23M12 1l3 11-3 11-3-11z" style="stroke-width:1.35"/>',
+ 'arrow-left':'<path d="M20 12H4m7-7-7 7 7 7"/>','award':'<circle cx="12" cy="8.5" r="6"/><path d="m8 13-1 9 5-3 5 3-1-9"/>',
+ 'sprout':'<path d="M12 22c0-8 7-9 9-12V3c-5 0-10 3-10 11M12 19C11 13 3 17 3 8c5 0 9 3 9 8"/>',
+ 'git-branch':'<circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 2v13M9 17q9 0 9-8"/>',
+ 'users-round':'<circle cx="9" cy="8" r="4"/><path d="M1 21a8 8 0 0 1 16 0M16 4a4 4 0 0 1 0 8m2 2q5 1 5 7"/>'
+});
 const tile=id=>{
+ if(id>=800&&id<=815){const n=id-800;return '<div class="tile relic" style="--x:'+(n%4*100/3)+'%;--y:'+(Math.floor(n/4)*100/3)+'%"></div>'}
  if(id>=500)id=data[2024].arms[id]?.pic||13;
  if(id>=64&&id<=99){const n=id-64;return '<div class="tile symbols" style="--x:'+n%6*20+'%;--y:'+Math.floor(n/6)*20+'%"></div>'}
  const n=id%16;
@@ -26,7 +35,7 @@ const select=(label,id,items,v)=>`<label>${label}<select id="${id}" name="${id}"
 const val=id=>$('#'+id).value.trim();
 const integer=id=>Number(val(id));
 const empty=t=>'<div class="empty">'+t+'</div>';
-const key='xinglv.demo.v1',navs=[['layout-grid','总览'],['book-open','法术'],['backpack','背包'],['user-round','属性特性'],['scroll-text','记录']];
+const key=appVersion.includes('preview')?'xinglv.preview.v11':'xinglv.demo.v1',navs=[['icosahedron','总览'],['book-open','法术'],['backpack','背包'],['user-round','角色'],['scroll-text','记录']];
 let state={index:0,cards:initialParty()},storage=true;
 let pendingBackup='';
 try{const saved=localStorage.getItem(key);if(saved){state=JSON.parse(saved);if(state.cards.some(d=>!d.careers)){pendingBackup=saved;localStorage.setItem(key+'.backup050',saved);pendingBackup=''}}}catch{storage=false}
@@ -37,7 +46,7 @@ function notify(t,undo=false){
  clearTimeout(timer);toast.innerHTML=esc(t)+(undo?btn('undo','撤销'):'');toast.style.display='flex';
  timer=setTimeout(()=>toast.style.display='none',4000);
 }
-function close(){sheet.close()}
+function close(){if(typeof endPick==='function')endPick();sheet.close()}
 function show(title,body,pic=null){
  toast.style.display='none';sheet.innerHTML='<div class="heading">'+(pic!==null?tile(pic):'')+'<b class="grow">'+esc(title)+'</b>'+ib('close','x','关闭')+'</div>'+body;
  if(!sheet.open)sheet.showModal();sheet.scrollTop=0;
@@ -47,7 +56,7 @@ function commit(msg,fn,event=''){
  c.logs.unshift({time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}),text,event});
  c.logs=c.logs.slice(0,200);save();close();render();notify(storage?text:'无法本地保存，请导出角色卡',true);
 }
-function go(n){if(n!==tab)view=newView();close();tab=n;filter=0;toast.style.display='none';render();page.scrollTop=0}
+function go(n){if(n!==tab){view=newView();bagQuery='';profileTab=0};close();tab=n;filter=0;toast.style.display='none';render();page.scrollTop=0}
 function slotCard(){
  if(!caps(c).length)return '';
  return '<div class="card trio" style="--n:'+Math.min(3,caps(c).filter(Boolean).length)+'">'+caps(c).map((max,i)=>!max?'':btn('slot:'+i,
@@ -61,39 +70,61 @@ function actionEntry(k){
  return row('action:'+k,g.pic??k,g.name,title,'<div class="right"><div class="formula">'+esc(a[1])+'</div><div class="sub">'+esc(sub)+'</div></div>');
 }
 function home(){
- const list=c.fav.filter(k=>available(c).includes(k));
- const status=c.conditions.slice(0,2).map(x=>btn('status',ico(x==='法师护甲'?'shield-check':'activity')+esc(x==='专注'&&c.focusName?'专注 · '+c.focusName.slice(0,6):x),'badge')).join('');
+ const list=c.fav.filter(k=>available(c).includes(k)),slots=caps(c).length||pactPool(c).max;
+ const status=c.conditions.map(x=>btn(x==='护盾术'?'shieldEnd':x==='专注'?'focusEnd':'status',esc(x==='专注'&&c.focusName?'专注 · '+c.focusName:x)+(x==='护盾术'||x==='专注'?ico('x'):''),'stateTag')).join('');
  const stat=(a,i,v,t)=>btn(a,'<div class="center">'+ico(i)+'<b>'+v+'</b></div><small>'+t+'</small>');
- return `<div class="hero ${portrait(c)}"><div class="between heroHead">${small("go:-1","chevron-left","我的角色")}${c.level<20?small("upgrade","arrow-up-right","升级","promote"):""}</div>
- 
- ${btn('menu','<span>'+esc(c.name)+'</span>'+ico('chevron-down'),'name')}
-  <div class="meta"><b>Lv. ${c.level}</b>${careerLabel(c)}<i></i>${btn('ruleSet',versionLabel(c)+ico('chevron-down'),'badge ruleTag')}</div>
- <div class="chips">${status}${btn('status',ico('plus')+(c.conditions.length>2?c.conditions.length-2:'状态'),'badge')}</div>
- </div><div class="wrap"><div class="card vital">
- <div class="between">${btn('hp:2',ico('heart','heart')+'<b>生命值</b><strong>'+c.hp+'</strong><span class="total">/ '+c.max+'</span>'+(c.temp?'<span class="temp">+'+c.temp+'</span>':''),'hp','调整生命与临时生命')}
- ${ib('hp:0','minus','受到伤害','step neg')}${ib('hp:1','plus','恢复生命','step')}</div>
- ${btn('hp:2','<div style="width:'+c.hp/c.max*100+'%"></div>','track','编辑生命值')}
- <div class="stats combat">${stat('stat:0','shield',ac(c),'护甲等级')}${stat('stat:1','zap',signed(init(c)),'先攻')}${stat('stat:2','footprints',c.speed,'速度（尺）')}${stat('dice','dices',c.hd+'/'+c.level,'生命骰')}</div></div>
- ${section(caps(c).length||pactPool(c).max?'法术位':'职业能力',small('rest','moon','休息','rest'))}
-  ${slotCard()+pactCard()||(resources(c).length?resourceList():card(row("go:3","sparkles","职业特性",features(c)[0]?.title||"查看职业能力")))}
- ${section('常用动作',small('fav','pencil','编辑'))}
- ${card(list.map(actionEntry).join('')||row('fav','plus','添加常用动作'))}
- </div>`;
+ return '<div class="playTop">'+passport(c)+'<div class="plateTint"></div><div class="between homeBar">'+small('go:-1','chevron-left','角色册')+'<div class="flex">'+ib('menu','ellipsis-vertical','角色档案')+'</div></div>'+
+ '<div class="identity"><div class="grow">'+btn('edit','<span class="shorten">'+esc(c.name)+'</span>'+ico('pencil'),'heroName')+'<div>'+esc(tagLine(c.race,shortSources(c)))+'</div>'+'<div class="heroLine">'+btn('ruleSet',versionLabel(c)+ico('chevron-down'),'yearSwitch','切换本卡规则')+(c.level<20?small('upgrade','arrow-up-right','升级'):'')+'</div></div></div></div>'+
+ '<div class="wrap play"><div class="card vital"><div class="between">'+btn('hp:2',ico('heart','heart')+'<strong>'+c.hp+'</strong><span class="total">/ '+c.max+'</span>'+(c.temp?'<span class="temp">+'+c.temp+'</span>':''),'hp','调整生命与临时生命')+
+ '<div class="flex">'+ib('hp:0','minus','受到伤害','step neg')+ib('hp:1','plus','恢复生命','step')+'</div></div>'+
+ btn('hp:2','<div style="width:'+c.hp/c.max*100+'%"></div>','track','编辑生命值')+
+ '<div class="stats combat">'+stat('stat:0','shield',ac(c),'护甲等级')+stat('stat:1','zap',signed(init(c)),'先攻')+stat('stat:2','footprints',raceSpeed(c),'速度（尺）')+stat('dice','dices',c.hd+'/'+c.level,'生命骰')+'</div>'+
+ '<div class="undertone">'+btn('skill:12',ico('eye')+'被动察觉 <b>'+(10+skillValue(c,12).total+(c.version==='2014'&&ownsFeat(c,'观察力')?5:0))+'</b>')+btn('inspire',ico('star')+(c.version==='2014'?'激励':'英雄激励')+(c.inspired?' · 有':' · 无'),c.inspired?'lit':'')+'</div></div>'+
+ '<div class="conditionLine">'+small('status','plus','状态')+status+'</div>'+
+ section(slots?'法术位':'职业能力',small('rest','moon','休息'))+
+ (slotCard()+pactCard()||(resources(c).length?resourceList():card(row('go:3','sparkles','职业特性',features(c)[0]?.title||'查看职业能力'))))+
+ section('常用动作',small('fav','pencil','编辑'))+card(list.map(actionEntry).join('')||row('fav','plus','添加常用动作'))+'</div>'
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function tabs(arr){return '<div class="tabrow">'+arr.map((t,i)=>choice('filter:'+i,t,i===filter)).join('')+'</div>'}
-function bagPage(){
- const groups=['全部','已装备','武器','消耗品','其他'];
- return header('背包',ib('item:-1','plus','添加物品'))+'<div class="wrap">'+tabs(groups)+card(c.bag.map((i,k)=>{
- if(filter===1&&!i.equipped||filter===2&&i.type!=='武器'||filter===3&&i.type!=='消耗品'||filter===4&&['武器','消耗品'].includes(i.type))return '';
- return row('item:'+k,i.pic,i.name,i.type+(i.equipped?' · 已装备':'')+(i.capacity?' · 充能 '+i.charges+'/'+i.capacity:'')+(!enabled(c,i.pack)?' · 暂停':i.bonus?' · 强化 +'+i.bonus:''),'<b>× '+i.count+'</b>');}).join('')||empty('这个分类还没有物品'))+buttons(block('refs:1','装备图鉴','alt'),block('item:-1',ico('plus')+'添加物品','alt'))+buttons(block('wand','快速添加火球魔杖','alt'))+'</div>';
-}
+
+
+
+
+
+
 function sheetPage(){
- return header('角色属性',ib('edit','pencil','编辑角色'))+'<div class="wrap">'+card(row('ruleSet','book-user',c.name,c.race+' · '+careerLabel(c)+' · '+versionLabel(c)))+
- (c.level<20?buttons(block('upgrade',ico('arrow-up-right')+'角色升级 · Lv. '+c.level+' → '+(c.level+1),'alt')):'')+section('属性检定','<span class="caption">熟练加值 '+signed(prof(c))+'</span>')+
- '<div class="grid three" style="gap:9px">'+abilities.map((x,i)=>btn('check:'+i,'<div class="caption">'+x+' '+c.stats[i]+'</div><h2>'+signed(mod(c,i))+'</h2>','card pad','检定'+x)).join('')+'</div>'+
-  trainingPanel()+abilityPanel()+referenceBlock()+
- section('角色档案')+card(row('new','file-plus','创建角色')+row('import','upload','导入角色卡')+row('pack','book-open','导入法术扩展包')+row('export','download','导出当前角色')+row('template','scroll','下载模板'))+'</div>';
+ const main=section('属性检定','<span class="caption">熟练加值 '+signed(prof(c))+'</span>')+
+ '<div class="coreStats">'+abilities.map((x,i)=>btn('check:'+i,'<span>'+x+' '+c.stats[i]+'</span><strong>'+signed(mod(c,i))+'</strong><small>豁免 '+signed(mod(c,i)+((c.training.saves||profile(c).saves).includes(i)?prof(c):0)+equipmentBonus(c,'saveBonus')+auraBonus(c))+'</small>','','检定'+x)).join('')+'</div>'+trainingPanel();
+ const file=section('职业与规则')+card(row('ruleSet','book-user',versionLabel(c),'切换版本、扩展与自定义规则')+
+ c.careers.map((q,i)=>row('branch:'+i,'swords',jobAlias(q.job)+' '+q.level+' 级',branchText(q.path,c.version)||'选择子职')).join('')+
+ (c.level<20?row('upgrade','arrow-up-right','升级或添加兼职','总等级 '+c.level+' → '+(c.level+1)):'')+row('refs:0','book-open','规则库'))+section('角色档案')+card(row('export','download','导出当前角色')+row('import','upload','导入角色卡或规则包')+row('pack','book-open','导入法术扩展包')+row('template','scroll','下载角色卡模板'));
+ return header('角色',ib('edit','pencil','编辑角色'))+tabsBar('profileTab',profileTab,['属性与技能','特性与专长','档案与规则'])+'<div class="wrap">'+[main,abilityPanel(),file][profileTab]+'</div>'
 }
+
+
+
+
+
+
 function logs(){
  const cut=c.logs.findIndex(l=>l.event==='long'),recent=cut<0?c.logs:c.logs.slice(0,cut);
  const count=type=>recent.filter(l=>l.event===type).length;
@@ -104,7 +135,7 @@ function render(){
  $('nav').hidden=tab===-1;
  if(tab===-1){page.innerHTML=roster();return}
  page.innerHTML=[home,magic,bagPage,sheetPage,logs][tab]();
- if(tab===1){const bar=$('.scrollrings'),active=bar.querySelector('.selected');if(active)bar.scrollLeft=active.offsetLeft-bar.offsetLeft-bar.clientWidth/2+active.offsetWidth/2}
+ if(tab===1){const bar=$('.scrollrings'),active=bar?.querySelector('.selected');if(active)bar.scrollLeft=active.offsetLeft-bar.offsetLeft-bar.clientWidth/2+active.offsetWidth/2}
  $('nav').innerHTML=navs.map(([i,t],n)=>btn('go:'+n,'<span>'+ico(i)+'</span>'+t,n===tab?'active':'')).join('');
 }
 function menu(){
@@ -133,7 +164,7 @@ function hp(mode=0,n=1){
  show(title,hint('当前 '+c.hp+' / '+c.max+'　·　临时生命 '+c.temp)+'<form data-form="hp:'+mode+'">'+fields+(mode===0&&c.temp?hint('先扣临时生命。'):'')+buttons('<button class="btn">'+title+'</button>')+'</form>');
 }
 function status(){
- const arr=['法师护甲','祝福术','专注',...edition(c).refs.filter(x=>x.group==='状态').map(x=>x.name)];
+ const arr=['法师护甲','护盾术','加速术','虔诚护盾',...(activeCareer(c,'法师')==='剑咏者'?['剑歌']:[]),'祝福术','专注',...edition(c).refs.filter(x=>x.group==='状态').map(x=>x.name)];
  show('角色状态','<form data-form="status"><div class="options">'+[...new Set(arr.concat(c.conditions))].map((x,i)=>'<label class="choice"><input type="checkbox" name="cond" value="'+esc(x)+'" '+(c.conditions.includes(x)?'checked':'')+'>'+esc(x)+'</label>').join('')+'</div>'+field('添加自定义状态','custom','','text','maxlength="12"')+hint('法师护甲按 13 + 敏捷调整值计算，仅适用于未穿甲时。祝福术会给攻击与豁免加 1d4。')+buttons('<button class="btn">保存状态</button>')+'</form>');
 }
 function fav(){

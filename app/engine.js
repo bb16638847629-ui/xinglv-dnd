@@ -19,14 +19,20 @@ for(const year of [2014,2024]){
  for(const k of [0,6,33,35,60,62,101,174,311,312,334,340,359,380,15,34,36,37,103,182,210,213,215,249,276,295,350,365,18,40,42,49,104,115,134,165,176,204,243,263,289,301,302,349,363,370,392,434,44,46,189,247,347,432,113,212,214,343,358,369,398,399,109,114,172,429])if(e.spells[k])e.spells[k].classes.push('奇械师');
 }
 const modulesOf=d=>modulesBase.concat((d.custom||[]).map(p=>[p.id,p.name,'本地规则包']));
-const enabled=(d,id)=>!id||id==='core'||!(d.disabled||['bf']).includes(id);
-const jobOn=(d,j)=>j==='奇械师'?enabled(d,'erl')||enabled(d,'tce'):j!=='机械师'||enabled(d,'bf');
-const featOn=(d,f)=>Object.entries(extraFeats).every(([id,o])=>!Object.hasOwn(o,f)||enabled(d,id));
-function subPaths(d,j){return unique([...(jobOn(d,j)?[pathsByClass[j]]:[]),...Object.entries(branches).flatMap(([id,x])=>enabled(d,id)&&x[j]?x[j].split(' '):[])])}
+const enabled=(d,id)=>!id||id==='core'||!(d.disabled||['bf','psion','hunter']).includes(id);
+const jobOn=(d,j)=>j==='奇械师'?enabled(d,'erl')||enabled(d,'tce')||enabled(d,'forge'):!optionalJobs[j]||enabled(d,optionalJobs[j]);
+const featOn=(d,f)=>talentEnabled(d,f);
+function subPaths(d,j){
+ if(!jobOn(d,j))return [];
+ const picks=Object.entries(branches).flatMap(([id,x])=>enabled(d,id)&&x[j]?(id==='core'&&d.version==='2024'&&revisedPaths[j]||x[j]).split(' '):[]);
+ return unique([pathsByClass[j],...picks,...(d.version==='2024'&&revisedPaths[j]?revisedPaths[j].split(' '):[])].filter(Boolean))
+}
 function modernize(d){
  const old=!d.careers;
  d.careers??=[{job:d.job,level:d.level,path:d.path?pathsByClass[d.job]:''}];
- d.order??=Array(d.level).fill(d.job);d.disabled??=d.job==='机械师'?[]:['bf'];d.custom??=[];d.origins??={};d.skills??={};d.training??={};
+ d.order??=Array(d.level).fill(d.job);d.disabled??=Object.entries(optionalJobs).filter(([j])=>j!==d.job).map(([,id])=>id);d.custom??=[];d.origins??={};d.skills??={};d.training??={};
+ if(!d.fieldVersion){d.fieldVersion=1;for(const [j,id] of Object.entries(optionalJobs))if(id!=='bf'&&!d.careers.some(q=>q.job===j)&&!d.disabled.includes(id))d.disabled.push(id)}
+ d.featPacks??={};d.gold??=0;d.acOffset??=0;
  d.sources??=d.book.always.map(k=>({k,kind:'其他',name:'待确认',ability:profile(d).magic??3,cost:0,max:0,left:0,pay:'法术位',dc:0}));
  if(old)d.book.always=[];
  d.serial??=Math.max(0,...d.bag.map(x=>x.uid||0));for(const x of d.bag)x.uid??=++d.serial;
@@ -39,7 +45,7 @@ const third=q=>['奥法骑士','诡术师'].includes(q.path);
 const classBook=(d,i)=>i?d.careers[i]:d.book;
 function project(d,i){
  const q=d.careers[i],b=classBook(d,i),alt=q.path!==pathsByClass[q.job],on=subPaths(d,q.job).includes(q.path);
- return {...d,careers:null,job:q.job,level:q.level,total:d.level,path:!!q.path&&on&&!alt,alternate:alt&&on?q.path:'',third:third(q)&&q.level>=3,features:d.features.filter(f=>featOn(d,f)),book:{...d.book,known:b.known,prepared:b.prepared,always:[]}}
+ return {...d,dcBonus:equipmentBonus(d,'dcBonus'),careers:null,job:q.job,level:q.level,total:d.level,path:!!q.path&&on&&!alt,alternate:alt&&on?q.path:'',third:third(q)&&q.level>=3,features:d.features.filter(f=>featOn(d,f)),book:{...d.book,known:b.known,prepared:b.prepared,always:[]}}
 }
 const jobsOf=d=>d.careers.map((q,i)=>project(d,i)).filter(x=>jobOn(d,x.job));
 function thirdTable(d){
@@ -53,6 +59,7 @@ function slotLimit(d){
 }
 function pactPool(d){const n=jobLevel(d,'邪术师'),v=n?data[d.version].levels.邪术师[n-1].slots:[];return {ring:v.length,max:v.at(-1)||0}}
 function reconcile(d,old){
+ if(d.version!==old.version&&d.race===old.race&&d.speed===old.speed)d.speed=speedForVersion(old,d.version);
  const before=caps(old);d.slotSpent={...old.slotSpent};
  before.forEach((m,i)=>d.slotSpent[i]=m-old.slots[i]+Math.max(0,(old.slotSpent?.[i]||0)-m));
  d.slots=caps(d).map((m,i)=>Math.max(0,m-(d.slotSpent[i]||0)));
@@ -70,7 +77,7 @@ function levelUp(d,j,die,path){
  if(d.level>=20||!jobOn(d,j)||!q&&missing(d,j).length||!Number.isInteger(die)||die<1||die>size)throw Error('无法升级');
  if(!q){q={job:j,level:0,path:'',prepared:[],known:[]};d.careers.push(q)}
  q.level++;q.path=path??q.path;d.level++;d.order.push(j);d.hd++;d.dice[size]=(d.dice[size]||0)+1;
- const hp=Math.max(1,die+mod(d,2));d.max+=hp;d.hp+=hp;reconcile(d,old);
+ const hp=Math.max(1,die+mod(d,2))+(ownsFeat(d,'健壮')?2:0);d.max+=hp;d.hp+=hp;reconcile(d,old);
 }
 function careerResources(d){
  const list=jobsOf(d).flatMap(resources),n=jobLevel(d,'奇械师'),m=jobLevel(d,'机械师');
@@ -78,6 +85,10 @@ function careerResources(d){
  if(n>=7)add('genius','灵光一闪',Math.max(1,mod(d,3)),'反应令一次属性检定或豁免加上智力调整值 '+signed(mod(d,3))+'。');
  if(m>=2)add('augment','机械强化',3+[5,9,13,17].filter(i=>m>=i).length,'记录可用强化分配，具体装置请在背包中记录。');
  if(d.features.includes('超魔学徒')&&featOn(d,'超魔学徒'))add('meta','超魔学徒',2,'用于超魔。');
+ const h=jobLevel(d,'血猎手'),p=jobLevel(d,'灵能使');
+ if(h){const max=1+[6,13,17].filter(a=>h>=a).length;list.push({id:'blood',name:'血咒',max,left:Math.max(0,max-(d.spent.blood||0)),recharge:'短休',text:'血猎手 · 可消耗生命增幅血咒。'})}
+ if(p){const max=2*prof({level:p});list.push({id:'psi',name:'灵能骰',max,left:Math.max(0,max-(d.spent.psi||0)),recharge:'短休 1 次',text:'灵能使 · d'+(p>=17?12:p>=11?10:p>=5?8:6)+'，短休恢复一枚。'})}
+ if(ownsFeat(d,'幸运'))add('luck','幸运点',d.version==='2024'?prof(d):3,'消耗一点改变检定或来袭的攻击。');
  for(const q of d.careers)if(jobOn(d,q.job)&&subPaths(d,q.job).includes(q.path)&&q.level>=pathLevel({...d,job:q.job})){
  if(q.path==='战争法术')continue;
  if(q.path==='战斗大师'){const max=4+Number(q.level>=7)+Number(q.level>=15);list.push({id:'super',name:'卓越骰',max,left:Math.max(0,max-(d.spent.super||0)),recharge:'短休',text:'战技 · d'+(q.level>=18?12:q.level>=10?10:8)})}
@@ -87,14 +98,16 @@ function careerResources(d){
  return list
 }
 function careerFeatures(d){
- const a=jobsOf(d).flatMap(x=>features({...x,features:[]}).map(f=>({...f,title:x.job+' · '+f.title})));
+ const a=jobsOf(d).flatMap(x=>features({...x,features:[],spellBonus:x.spellBonus+equipmentBonus(d,"spellAttack")}).map(f=>({...f,title:x.job+' · '+f.title})));
  function add(title,text){a.push({title,text,icon:'sparkles'})}
  for(const q of d.careers){
  const on=jobOn(d,q.job),n=q.level;
  if(!on){add(q.job,'规则已暂停');continue}
  if(q.job==='奇械师')add('奇械师 · 魔法工艺','用工具施法。'+(n>=2?'可维持 '+(2+[6,10,14,18].filter(l=>n>=l).length)+' 件注法物品。':'')+(n>=11?'可为一件物品储存低环法术。':''));
  if(q.job==='机械师')add('机械师 · Black Flag','见规则包第 27–32 页。'+(n>=5?'攻击动作可攻击两次。':''));
- if(q.path&&n>=pathLevel({...d,job:q.job}))add(q.job+' · '+q.path,!subPaths(d,q.job).includes(q.path)?'规则已暂停':pathTips[q.path]||'已选择子职。按规则库或团内资料记录选择与条件效果。')
+ if(q.job==='灵能使')add('灵能使 · 灵能','使用智力施法。灵能骰独立于法术位，按能力消耗。试玩规则。');
+ if(q.job==='血猎手')add('血猎手 · 猩红仪式',n<2?'2 级可为武器开启仪式。':'为武器附上元素伤害，血术骰为 1d'+(n>=17?10:n>=11?8:n>=5?6:4)+'。');
+ if(q.path&&n>=pathLevel({...d,job:q.job}))add(jobAlias(q.job)+' · '+branchText(q.path,d.version),!subPaths(d,q.job).includes(q.path)?'规则已暂停':pathNote(d,q.path)||'已选择子职。按规则库或团内资料记录选择与条件效果。')
  }
  for(const x of d.features)add(x,featOn(d,x)?feats[x]||edition(d).refs.find(v=>v.name===x)?.desc||'见原版本规则':'来源已暂停');
  for(const p of d.custom)if(enabled(d,p.id))for(const x of p.features)add(p.name+' · '+x.name,x.text);
@@ -108,15 +121,15 @@ const modes=['未熟练','半熟练','熟练','专精'];
 function skillValue(d,i){
  const v=d.skills[i]||{},auto=jobLevel(d,'吟游诗人')>=2;
  const rank=v.rank??(auto?1:0),stat=statFor[i],base=mod(d,stat),pb=Math.floor(prof(d)*[0,.5,1,2][rank]);
- const extra=(v.extra||0)+d.custom.filter(p=>enabled(d,p.id)).reduce((n,p)=>n+(p.skills[skillNames[i]]||0),0);
+ const extra=stoneBonus(d)+(v.extra||0)+d.custom.filter(p=>enabled(d,p.id)).reduce((n,p)=>n+(p.skills[skillNames[i]]||0),0);
  return {rank,stat,base,pb,extra,total:base+pb+extra}
 }
 function proficiency(d,i){
  const j=d.careers[i].job,old=d.version==='2014',all='简易与军用武器',medium='轻甲、中甲、盾牌',heavy='轻甲、中甲、重甲、盾牌';
  let arms='简易武器',armor='无甲',tools='',skills='';
- if(['战士','圣武士','游侠','野蛮人','机械师'].includes(j))arms=all;
+ if(['战士','圣武士','游侠','野蛮人','机械师','血猎手'].includes(j))arms=all;
  if(['战士','圣武士'].includes(j))armor=i?medium:heavy;
- if(['牧师','游侠','机械师','奇械师'].includes(j))armor=medium;
+ if(['牧师','游侠','机械师','奇械师','血猎手'].includes(j))armor=medium;
  if(j==='野蛮人')armor=i?'盾牌':medium;
  if(['吟游诗人','邪术师','游荡者'].includes(j))armor='轻甲';
  if(j==='德鲁伊'){armor=old?medium:'轻甲、盾牌';if(!i)tools='草药工具';if(old)arms='德鲁伊武器'}
@@ -125,13 +138,14 @@ function proficiency(d,i){
  if(j==='吟游诗人'){tools=i?'一种乐器':'三种乐器';if(old)arms='简易武器、手弩、长剑、刺剑、短剑'}
  if(j==='武僧')arms=old?'简易武器、短剑':'简易及轻型军用武器';
  if(j==='奇械师'||j==='机械师')tools=j==='奇械师'?'盗贼工具、修补工具'+(i?'':'、一种工匠工具'):'修补工具';
- if(i&&!['战士','圣武士','游侠','野蛮人','机械师'].includes(j))arms=j==='武僧'&&old?'简易武器、短剑':old&&['奇械师','邪术师'].includes(j)?'简易武器':'';
+ if(j==='血猎手'&&!i)tools='炼金工具';
+ if(i&&!['战士','圣武士','游侠','野蛮人','机械师','血猎手'].includes(j))arms=j==='武僧'&&old?'简易武器、短剑':old&&['奇械师','邪术师'].includes(j)?'简易武器':'';
  if(!i)skills=(j==='游荡者'?4:['吟游诗人','游侠'].includes(j)?3:2)+' 项技能';
  else if(['吟游诗人','游侠','游荡者'].includes(j))skills='1 项技能';
  return [arms,armor,tools,skills].filter(Boolean).join(' · ')
 }
 const checkPack=(d,k)=>enabled(d,canon(d,k)?.extra||d.origins[k])&&(k>=1000||!!edition(d).spells[k]);
-const itemActive=(d,x)=>x&&x.count&&enabled(d,x.pack)&&(!['装备','武器'].includes(x.type)||x.equipped);
+const itemActive=(d,x)=>x&&x.count&&(!x.requires||x.attuned)&&enabled(d,x.pack)&&(!['装备','武器'].includes(x.type)||x.equipped);
 const extraKinds=['特性','种族','物品','其他'];
 function sourcesFor(d,k){
  const v=spellDef(d,k),a=[],allow=checkPack(d,k);
@@ -143,15 +157,16 @@ function sourcesFor(d,k){
  if(domain(x).includes(k))a.push({name:q.job+' · 常备',job:i,ability:profile(x).magic,active:ok,granted:true});
  }
  for(const [name,key,id] of [['妖精触碰',7,'fey'],['影界触碰',40,'shadow'],['心灵感应',184,'telepathy'],['金属龙之礼',15,'gift']])if(k===key&&d.features.includes(name))a.push({name,ability:d.featAbility??profile(d).magic??3,active:allow&&featOn(d,name),id});
+ for(const s of innate(d))if(s.k===k)a.push({...s,granted:true,name:'种族 · '+s.name,why:s.active?'':'暂停'});
  for(const x of d.sources)if(x.k===k){
  const item=x.kind==='物品'?d.bag.find(y=>y.uid===x.itemId):null;
- const why=!allow||!enabled(d,x.pack)||item&&!enabled(d,item.pack)?'暂停':x.kind==='物品'&&!item?'已移除':item&&!itemActive(d,item)?'未装备或无库存':'';
+ const why=!allow||!enabled(d,x.pack)||item&&!enabled(d,item.pack)?'暂停':x.kind==='物品'&&!item?'已移除':item?.requires&&!item.attuned?'尚未同调':item&&!itemActive(d,item)?'未装备或无库存':'';
  a.push({...x,record:x,item,active:!why,why,name:x.kind+' · '+(item?item.name+' #'+item.uid:x.name||x.kind)});
  }
  return a
 }
 function entireLibrary(d){
- return unique([...jobsOf(d).flatMap(x=>[...classList(x.third?{...x,job:'法师'}:x),...domain(x)]),...d.careers.flatMap((q,i)=>{const b=classBook(d,i);return [...b.known,...b.prepared]}),...d.sources.map(s=>s.k),...Object.keys(d.book.edits).map(Number),...Object.keys(d.book.tags).map(Number),...[7,40,184,15].filter(k=>sourcesFor(d,k).length)])
+ return unique([...jobsOf(d).flatMap(x=>[...classList(x.third?{...x,job:'法师'}:x),...domain(x)]),...d.careers.flatMap((q,i)=>{const b=classBook(d,i);return [...b.known,...b.prepared]}),...innate(d).map(s=>s.k),...d.sources.map(s=>s.k),...Object.keys(d.book.edits).map(Number),...Object.keys(d.book.tags).map(Number),...[7,40,184,15].filter(k=>sourcesFor(d,k).length)])
 }
 function assignSpell(d,i,k,status){
  const b=classBook(d,i);b.known=b.known.filter(x=>x!==k);b.prepared=b.prepared.filter(x=>x!==k);
@@ -165,14 +180,18 @@ function payments(d,k,s){
  if(!s?.active)return [];
  const v=spellDef(d,k),a=[],n=v.level;
  function add(label,left,run,ring=n){a.push({label,left,run,ring})}
- if(s.item){add('充能 × '+s.cost,s.item.charges||0,()=>s.item.charges-=s.cost);a[0].blocked=a[0].left<s.cost;return a}
+ if(s.item)return itemPayments(d,k,s);
  if(s.record&&s.pay!=='法术位'){
  if(s.pay==='不限')add('不消耗',Infinity,()=>{});
  else add('来源次数',s.record.left,()=>s.record.left--);
  if(s.pay!=='次数或法术位')return a
  }
  if(!n){if(!a.length)add('戏法',Infinity,()=>{});return a}
- if(s.id)add('免费施放',Number(s.id==='fey'?!d.free:!d.spent[s.id]),()=>{if(s.id==='fey')d.free=true;else d.spent[s.id]=1});
+ if(s.innate){
+ const remaining=Math.max(0,(s.uses??1)-(d.spent[s.id]||0));
+ add('免费施放'+(s.castLevel?' · '+rings[s.castLevel]:''),remaining,()=>{d.spent[s.id]=(d.spent[s.id]||0)+1},s.castLevel??n);
+ if(s.innateOnly)return a
+ }else if(s.id)add('免费施放',Number(s.id==='fey'?!d.free:!d.spent[s.id]),()=>{if(s.id==='fey')d.free=true;else d.spent[s.id]=1});
  if(s.job!=null){
  const x=project(d,s.job),f=freeCast({...x,features:[]},k);
  if(f?.id&&s.granted)add(f.name,f.left,()=>d.spent[f.id]=(d.spent[f.id]||0)+1);
@@ -198,18 +217,27 @@ function combinedGuide(d,k,ring,two,s){
  const v=spellDef(d,k);
  if(v.level<0){
  const w=weapon(d,k),js=jobsOf(d),a=arm(d,k);
- const guides=js.map(x=>armsGuide({...x,ignoreBonus:!enabled(d,w?.pack)},k,two));
- const trained=guides.some((g,i)=>(!d.careers.findIndex(q=>q.job===js[i].job)||proficiency(d,d.careers.findIndex(q=>q.job===js[i].job)).includes('武器'))&&!g.tip.includes('未熟练'))||['奇械师','机械师'].some(j=>jobLevel(d,j)&&(j==='机械师'||a.simple))||d.training.weapons?.split(/[、,，]/).includes(a.name);
- const g=armsGuide({...d,job:'战士',path:false,trained:!!trained,monk:!!jobLevel(d,'武僧'),ignoreBonus:!enabled(d,w?.pack)},k,two);
+ const guides=js.map(x=>armsGuide({...x,ignoreBonus:!itemActive(d,w)},k,two));
+ const trained=ownsFeat(d,'军用武器训练')||[14,529].includes(k)&&effects(d).some(x=>x.magicKey==='Bracers of Archery')||guides.some((g,i)=>(!d.careers.findIndex(q=>q.job===js[i].job)||proficiency(d,d.careers.findIndex(q=>q.job===js[i].job)).includes('武器'))&&!g.tip.includes('未熟练'))||jobLevel(d,'血猎手')||['奇械师','机械师'].some(j=>jobLevel(d,j)&&(j==='机械师'||a.simple))||d.training.weapons?.split(/[、,，]/).includes(a.name);
+ const archery=a.ranged&&ownsFeat(d,'箭术'),bracers=[14,529].includes(k)&&effects(d).some(x=>x.magicKey==='Bracers of Archery');
+ const g=armsGuide({...d,job:'战士',path:false,trained:!!trained,monk:!!jobLevel(d,'武僧')&&!worn(d,'armor')&&!worn(d,'shield'),ignoreBonus:!itemActive(d,w),toHit:archery?2:0,toDamage:bracers?2:0},k,two);
  let links=guides.flatMap(r=>r.links).filter(t=>!t.startsWith('额外攻击'));
- const times=Math.max(1,...js.map(x=>x.job==='战士'?attackCount(x):x.level>=5&&(['野蛮人','游侠','圣武士','武僧','机械师'].includes(x.job)||['战斗铁匠','装甲师','剑舞学院','勇气学院','剑咏者'].includes(x.alternate)&&x.level>=((x.job==='奇械师')?5:6))?2:1));
+ if(archery)links.push('箭术 · 远程武器攻击已计入 +2。');
+ if(jobLevel(d,'血猎手')>=2)links.push('猩红仪式 · 已开启时额外 1d'+(jobLevel(d,'血猎手')>=17?10:jobLevel(d,'血猎手')>=11?8:jobLevel(d,'血猎手')>=5?6:4)+'。');
+ if(w&&itemActive(d,w)&&damageLinks[w.magicKey])links.push(w.name+' · '+damageLinks[w.magicKey]);
+ if(bracers)links.push('射手护腕 · 弓类伤害已计入 +2。');
+ const times=Math.max(1,...js.map(x=>x.job==='战士'?attackCount(x):x.level>=5&&(['野蛮人','游侠','圣武士','武僧','机械师','血猎手'].includes(x.job)||['战斗铁匠','装甲师','剑舞学院','勇气学院','剑咏者'].includes(x.alternate)&&x.level>=((x.job==='奇械师')?5:6))?2:1));
  if(times>1)links.unshift('额外攻击 · 每次攻击动作最多攻击 '+times+' 次。');
  for(const [feat,re] of [['穿刺者',/穿刺/],['粉碎者',/钝击/],['挥砍者',/挥砍/]])if(d.features.includes(feat)&&featOn(d,feat)&&re.test(a.type))links.push(feat+' · '+feats[feat]);
+ if(ownsFeat(d,'巨武器大师')&&[506,507,509,510,513,524,521,14].includes(k))links.push(d.version==='2014'?'巨武器大师 · 适用近战攻击可选 −5 换伤害 +10。':'巨武器大师 · 自己回合的攻击动作以重型武器命中，可追加 '+prof(d)+' 伤害。');
+ if(ownsFeat(d,'神射手')&&a.ranged)links.push(d.version==='2014'?'神射手 · 可以攻击 −5 换伤害 +10。':'神射手 · 忽略部分掩护，远射程和近敌不造成劣势。');
+ if(ownsFeat(d,'对决')&&!two&&!a.ranged)links.push('对决 · 单手持握这一武器且没有其他武器时，伤害 +2。');
  g.links=unique(links);return g
  }
  s??=sourcesFor(d,k).find(x=>x.active)||{job:0};
  const x=project(d,s.job??0);
  if(s.job==null)Object.assign(x,{job:'法师',path:false,alternate:'',third:false,ability:s.ability,fixed:s.dc,spellBonus:s.item?0:d.spellBonus});
+ if(!s.item&&!s.dc)x.spellBonus=(x.spellBonus||0)+equipmentBonus(d,'spellAttack');
  const g=guide(x,k,ring,two);
  if(d.features.includes('精灵之准')&&featOn(d,'精灵之准')&&v.mode==='法术攻击'&&[1,3,4,5].includes(s.ability))g.links.push('精灵之准 · 优势攻击可重投一枚 d20。');
  if(s.item||s.record||s.id)g.tip=g.tip.replace(/确认施放后扣除所选环阶的法术位。/g,'');
@@ -227,8 +255,8 @@ function validModern(d){
  return Array.isArray(d.careers)&&d.careers[0].job===d.job&&unique(d.careers.map(x=>x.job)).length===d.careers.length&&d.order.length===d.level&&d.careers.every((q,i)=>Object.hasOwn(profiles,q.job)&&text(q.path)&&int(q.level,20)&&q.level>0&&d.order.filter(j=>j===q.job).length===q.level&&(!i||list(q.known)&&list(q.prepared)))&&d.careers.reduce((n,x)=>n+x.level,0)===d.level&&
  Array.isArray(d.custom)&&d.custom.every((p,i)=>validPack(p)&&p.id==='local'+(i+1))&&Array.isArray(d.disabled)&&d.disabled.every(text)&&Object.keys(d.dice).every(k=>Object.hasOwn(diceMax(d),k))&&int(d.pactLeft,pactPool(d).max)&&Object.values(d.dice).reduce((s,v)=>s+v,0)===d.hd&&Object.entries(diceMax(d)).every(([s,n])=>int(d.dice[s],n))&&
  Object.values(d.skills).every(v=>(v.rank==null||int(v.rank,3))&&Number.isInteger(v.extra)&&Math.abs(v.extra)<=30)&&(!d.training.saves||Array.isArray(d.training.saves)&&d.training.saves.every(v=>int(v,5)))&&(!d.training.weapons||text(d.training.weapons))&&
- Array.isArray(d.sources)&&d.sources.every(s=>id(s.k)&&extraKinds.includes(s.kind)&&int(s.dc,50)&&text(s.name)&&int(s.ability,5)&&int(s.max)&&int(s.left,s.max)&&int(s.cost)&&(s.kind!=='物品'||s.cost>0&&int(s.itemId,1e9)))&&
- int(d.serial,1e9)&&unique(d.bag.map(x=>x.uid)).length===d.bag.length&&d.bag.every(x=>int(x.uid,d.serial)&&int(x.charges??0,x.capacity||0)&&int(x.capacity??0))
+ Array.isArray(d.sources)&&d.sources.every(s=>id(s.k)&&extraKinds.includes(s.kind)&&int(s.dc,50)&&text(s.name)&&int(s.ability,5)&&int(s.max)&&int(s.left,s.max)&&int(s.cost)&&(s.kind!=='物品'||(s.cost>0||s.pay==='不限')&&int(s.itemId,1e9)))&&
+ validField(d)&&int(d.serial,1e9)&&unique(d.bag.map(x=>x.uid)).length===d.bag.length&&d.bag.every(x=>int(x.uid,d.serial)&&int(x.charges??0,x.capacity||0)&&int(x.capacity??0))
 }
 
 const ruleSpells={

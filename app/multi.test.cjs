@@ -1,5 +1,5 @@
 const fs=require('node:fs'),read=n=>fs.readFileSync(__dirname+'/'+n,'utf8');
-new Function('require',read('rules.js')+'\n'+read('engine.js')+'\n'+
+new Function('require',read('rules.js')+'\n'+read('engine.js')+'\n'+read('field.js')+'\n'+
  "const weaponTypes=Object.keys(data[2024].arms).map(Number),types=['物品','装备','消耗品','武器'];"+
  read('forms.js').split('function valid(d)')[1].split('function importCard')[0].replace(/^\s*\{/,'function valid(d){')+'\n'+
  '('+exercise.toString()+')()')(require);
@@ -12,7 +12,7 @@ for(const version of ['2014','2024'])for(const job of Object.keys(profiles))for(
  for(const k of spells(d))a.ok(guide(d,k).rows.length>0)
  a.ok(features(d));a.ok(resources(d));finishShort(d);longRest(d);round(d);
 }
-console.log('560 class / edition / level combinations passed');
+console.log('640 class / edition / level combinations passed');
 const x=modernize(character());x.stats[4]=15;x.stats[1]=16;
 a.deepEqual([0,2,3].map(rank=>{x.skills[3]={rank,extra:0};return skillValue(x,3).total}),[3,6,9]);
 for(let i=0;i<3;i++)levelUp(x,'牧师',5,'生命领域');
@@ -23,7 +23,7 @@ a.equal(d.sources[0].name,'待确认');levelUp(d,'邪术师',5,'邪魔宗主');
 a.deepEqual(d.dice,{6:2,8:1});a.deepEqual(d.slots,[2,1]);a.equal(d.pactLeft,1);
 const p=payments(d,1,sourcesFor(d,1)[0]).find(s=>s.label.includes('契约'));p.run();
 a.equal(d.pactLeft,0);d=round(d);finishShort(d);a.equal(d.pactLeft,1);a.deepEqual(d.slots,[2,1]);a.equal(d.hd,3);
-const y=modernize(sample());y.features.push('妖精触碰');assignSpell(y,0,7,2);const t=counts(y,0).ready;
+const y=modernize(sample());y.race='人类';y.features.push('妖精触碰');assignSpell(y,0,7,2);const t=counts(y,0).ready;
 payments(y,7,sourcesFor(y,7).find(s=>s.id))[0].run();y.disabled.push('tce');y.name='改名';
 const z=round(y);a.equal(sourcesFor(z,7).filter(s=>s.active).length,1);z.disabled=[];a.equal(spells(z).filter(k=>k===7).length,1);a.equal(counts(z,0).ready,t);a.equal(z.slots[1],2);a.equal(payments(z,7,sourcesFor(z,7).find(s=>s.id))[0].left,0);
 for(let i=0;i<2;i++){
