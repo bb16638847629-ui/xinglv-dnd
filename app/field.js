@@ -279,7 +279,6 @@ const magicPowers={
 const magicNotes={
  'Ring of Protection':'佩戴并同调后，AC 和所有豁免 +1。','Cloak of Protection':'穿戴并同调后，AC 和所有豁免 +1。','Bracers of Defense':'同调后未穿甲且未持盾时，AC +2。','Bag of Holding':'可容纳大量物品的异次元空间。','Adamantine Armor':'穿戴时针对你的重击变为普通命中。','Mithral Armor':'穿戴时免除该护甲的力量需求和隐匿劣势。','Boots of Elvenkind':'依靠安静移动的隐匿检定获得优势。','Amulet of Health':'同调后体质至少为 19。数值需手动调整。','Cloak of Elvenkind':'披上兜帽时可以更好地隐匿。','Ring of Spell Storing':'可存储总计五环的法术，由施法来源记录具体法术。','Ring of Invisibility':'激活隐形，注意攻击和施法等终止条件。','Winged Boots':'消耗可用时间获得飞行速度。','Goggles of Night':'获得或延长黑暗视觉。','Immovable Rod':'按下按钮使权杖固定。'
 };
-function portraitChooserRows(current){return Object.keys(profiles).slice(0,16).map((job,artIndex)=>({name:jobAlias(job),meta:jobBlurb[job],artIndex,art:'<div class="portrait '+portrait({job})+'"></div>',selected:artIndex===current}))}
 const rarityCN={'Common':'普通','Uncommon':'非普通','Rare':'珍稀','Very Rare':'极珍稀','Very rare':'极珍稀','Legendary':'传说','Artifact':'神器','Varies':'不定'};
 const potionRolls={'Potion of Healing':[2,2],'Potion of Greater Healing':[4,4],'Potion of Superior Healing':[8,8],'Potion of Supreme Healing':[10,20]};
 const specialSuits={'Glamoured Studded Leather':2,'Dwarven Plate':11,'Plate Armor of Etherealness':11,'Dragon Scale Mail':5,'Demon Armor':11,'Glamoured Studded Leather Armor':2,'Armor of Invulnerability':11,'Elven Chain':4};

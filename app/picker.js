@@ -80,7 +80,7 @@ const jobSource=j=>extensionJobs[j]?shortPack(optionalJobs[j]):({机械师:'Blac
 function pickJob(selected,done){
  const rows=jobOrder.map(j=>{
  const p=profiles[j],kind=jobSource(j);
- return {name:jobAlias(j),job:j,pack:optionalJobs[j],kind,selected:selected===j,art:'<div class="portrait '+portrait({job:j})+'"></div>',search:j+' '+jobBlurb[j],meta:tagLine('d'+p.die,p.magic!=null?abilities[p.magic]+'施法':null,kind),sub:jobBlurb[j]}
+ return {name:jobAlias(j),job:j,pack:optionalJobs[j],kind,selected:selected===j,icon:p.magic!=null?'sparkles':'swords',search:j+' '+jobBlurb[j],meta:tagLine('d'+p.die,p.magic!=null?abilities[p.magic]+'施法':null,kind),sub:jobBlurb[j]}
  });
  pickRows({title:'选择职业',rows,placeholder:'搜索职业或特点',filters:[['全部来源','kind']],choose:r=>done(r.job)})
 }

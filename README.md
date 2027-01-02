@@ -2,12 +2,12 @@
 
 一款面向线下 D&D 玩家的中文安卓角色卡。用手机看状态、查法术、记资源，拿起桌上的实体骰完成判定。
 
-[下载安卓安装包](https://github.com/bb16638847629-ui/xinglv-dnd/releases/latest/download/Xinglv.apk) · [版本说明](https://github.com/bb16638847629-ui/xinglv-dnd/releases/latest) · [离线网页版](https://github.com/bb16638847629-ui/xinglv-dnd/releases/latest/download/Xinglv.html)
+[下载安卓安装包](https://github.com/bb16638847629-ui/xinglv-dnd/releases/latest/download/Xinglv.apk) · [Excel 人物卡模板](https://github.com/bb16638847629-ui/xinglv-dnd/releases/latest/download/Character.xlsx) · [版本说明](https://github.com/bb16638847629-ui/xinglv-dnd/releases/latest) · [离线网页版](https://github.com/bb16638847629-ui/xinglv-dnd/releases/latest/download/Xinglv.html)
 
 <p>
-  <img src="demo/v110-roster.png" width="30%" alt="角色册与检查更新">
-  <img src="demo/v110-hero.png" width="30%" alt="生命值、护甲、法术位与动作">
-  <img src="demo/v110-book.png" width="30%" alt="法术书与施法提示">
+  <img src="demo/v130-roster.png" width="30%" alt="角色册、上传立绘与删除">
+  <img src="demo/v130-hero.png" width="30%" alt="生命值、护甲、法术位与动作">
+  <img src="demo/v130-level.png" width="30%" alt="创建角色时选择起始等级">
 </p>
 
 ## 正式版安装与更新
@@ -22,7 +22,28 @@
 
 角色数据保存在本机。检查更新会访问 GitHub Releases 获取版本信息，不发送角色数据。断网时仍可使用本地角色卡。卸载或清除应用数据前，请务必先导出。
 
-## v1.2.0 如何开启规则
+## v1.3.0 角色册与 Excel
+
+- **上传立绘**　在角色册、角色总览或编辑页点「上传立绘」，从手机选图。默认按比例完整显示，也可选「铺满画框」后拖动取景。点已有立绘可以看大图、更换或移除。没有图片时不再分配职业插画。
+- **删除角色**　在角色册点「删除」，核对角色名和职业后确认。8 秒内点「撤销」即可恢复。删完最后一张也能继续创建、导入和查规则。已导出的文件不会删除。
+- **选择选项**　等级用数字网格选择，长列表支持搜索和清空。按安卓返回键先关闭当前选择面板，保留底下的表单。
+
+### 从空白表开始
+
+1. 打开「角色册 → Excel 模板」，保存悲灵 v1.1.3（2024）空白表，或[在这里下载](https://github.com/bb16638847629-ui/xinglv-dnd/releases/latest/download/Character.xlsx)。
+2. 用 Excel 或 WPS 填「主要」或「起源」E3 的角色名。在「主要」E6 填主职、O6 填等级，兼职填下两行。按原表填写属性、装备、法术等，保留工作表名称和输入格位置。
+3. 把图片插入「起源」的立绘框（AV12 至 BO35）。没有立绘时会找「主要」的头像框（AA3 至 AT20）。推荐直接插入 PNG 或 JPEG，外部图片链接不会联网下载。
+4. 保存为 32 MB 以内的普通 `.xlsx`，在「角色册 → 导入」选择文件，预览后加入角色册。同名时可另存新卡，或者选定一张旧卡再确认更新。
+
+### 在电脑和手机之间接着用
+
+打开角色，点右上角菜单里的「导出当前角色 → Excel 人物卡」。原表之外会多出一张可编辑的「行旅」页，用于当前生命、生命上限、剩余生命骰、规则版本、临时生命、状态、笔记和法术位。改完后用同一入口导入。手机上的 5.1 卡也能保存版本，原表的内置公式仍按 2024 规则运算。
+
+原模板没有逐职业法术来源和各职业生命骰余额等完整信息，第一次导入时部分内容需要核对。未知法术按自定义条目录入，未知专长保留原文。行旅导出的工作簿另有隐藏的「行旅存档」，用于往返保存法术来源、物品充能、规则开关和历史记录等细节。不要删除该页。再次导入会优先读取你改过的输入格。
+
+导出 Excel 会保留原工作簿的其他页面与图片。**分享前请检查整本表和角色记录**。也可以选「行旅 JSON 备份」，保留角色数据和立绘，不带原 Excel 工作簿。旧版 JSON 仍可导入。所有处理都在本机完成。
+
+## 每张卡如何开启规则
 
 打开角色，在名字下点 **5.1 · 2014** 或 **5.2 · 2024**，进入「本卡规则」。每张卡可以选用不同的书。旧卡保留原设置，新增来源需手动勾选并点「应用至角色」。新建 5.2 角色时，费伦两册和《启封奥秘》默认开启，开卡时可以更改。
 
@@ -62,7 +83,7 @@
 
 应用提供索引、原创短注与部分自动计算。来源目录中有 55 个来源标为未完结。部分章节只提供目录和出处，完整规则、剧情或地图需另行查阅。打开出处会在浏览器联网访问对应页面。触发条件、选项前提、个别升环、消耗及复杂叠加仍需按桌规核对。
 
-[角色卡模板](demo/角色卡模板.json) · [法术扩展包模板](demo/法术扩展包模板.json) · [规则包模板](demo/规则包模板.json) · [资料来源与许可](NOTICE.md)
+[Excel 角色卡](demo/角色卡模板.xlsx) · [旧版 JSON 示例](demo/角色卡模板.json) · [法术扩展包模板](demo/法术扩展包模板.json) · [规则包模板](demo/规则包模板.json) · [资料来源与许可](NOTICE.md)
 
 自定义规则包包含技能调整、文字特性、法术数组。按模板编辑后从本卡规则页导入。名称在本卡内应唯一。与现有同名同环的法术共用已有条目，可通过「管理来源」为其添加来源。导出规则包保留导入定义，导出角色卡包含使用记录。
 
@@ -78,7 +99,7 @@
 
 - JDK 17 放在 `qa/tools/jdk17.0.21_1`，Android Build Tools 35 对应 `qa/tools/android-15`，Android 35 的 android.jar 放在 `qa/tools/android-35`。
 - 签名文件为 `qa/apk/demo.keystore`，别名 demo。通过环境变量 `XINGLV_STORE_PASSWORD` 提供密码。独立构建应使用自己的签名，无法覆盖安装另一个签名的版本。
-- 指定仓库构建后，正式版的两个必要附件为 `qa/release/Xinglv.apk` 与 `qa/release/update.json`。新版本必须递增清单中的 versionCode，并将 versionName 设为三段版本号。发布标签为 v 加 versionName。请将这两个文件和同目录下生成的 Xinglv.html、Character.json、Rules.json、Spells.json 上传至同一草稿，核对后再发布为最新正式版。
+- 指定仓库构建后，正式版的两个必要附件为 `qa/release/Xinglv.apk` 与 `qa/release/update.json`。新版本必须递增清单中的 versionCode，并将 versionName 设为三段版本号。发布标签为 v 加 versionName。请将这两个文件和同目录下生成的 Xinglv.html、Character.xlsx、Character.json、Rules.json、Spells.json 上传至同一草稿，核对后再发布为最新正式版。
 - 未指定仓库的本地构建，首次检查更新时可填入发布仓库名。正式发布的客户端使用构建时固定的仓库。
 
 本项目与 Wizards of the Coast 无隶属关系。中文说明为非官方改编。

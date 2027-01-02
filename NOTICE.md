@@ -68,4 +68,8 @@ The optional supplements in the character builder are compatibility references w
 
 界面标题使用 [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto+Serif+SC) 的离线字形子集，采用 SIL Open Font License 1.1。构建时将版权及许可文本嵌入应用，源码中的许可文件为 `vendor/serif/OFL.txt`。
 
-预览版新增的职业插画和装备图标为本项目生成的美术素材，存放在 `art/expedition.png` 和 `art/relics.png`。插画用于分辨角色和物品，不代表规则属性。
+物品及法术图标为项目美术素材。从 v1.3.0 起，应用不再捆绑或分配职业立绘。角色图片由玩家自行选择，或从玩家导入的人物卡中读取。
+
+## Excel 人物卡
+
+随包空白表采用悲灵制作的《DND5.5E 人物卡》v1.1.3（2024）。保留原表结构、作者署名和表内说明，公开副本清理了电脑路径、上次保存者和打印机设置等信息。原模板、图文和资料的权利归各自权利人。行旅提供离线读写适配、跑团状态页和角色存档。

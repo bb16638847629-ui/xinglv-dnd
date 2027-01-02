@@ -30,7 +30,7 @@ function fieldSubmit(form,i){
 function fieldClick(a,i,j){
  const x=c.bag[i];
  switch(a){
- case 'folioMenu':show('角色册',card(row('atlas','book-open','规则库')+row('template','download','角色卡模板')+row('credit','info','资料来源与许可')+(nativeUpdates?row('updates','download','检查更新','行旅 '+appVersion):''))+hint('行旅 · '+appVersion));break;
+ case 'folioMenu':show('角色册',card(row('atlas','book-open','规则库')+row('template','download','下载 Excel 模板','悲灵 v1.1.3 · 2024')+row('credit','info','资料来源与许可')+(nativeUpdates?row('updates','download','检查更新','行旅 '+appVersion):''))+hint('行旅 · '+appVersion));break;
  case 'inspire':commit(c.inspired?'已使用英雄激励':'获得英雄激励',()=>c.inspired=!c.inspired);break;
  case 'focusEnd':commit('已结束专注',()=>clearFocus(c));break;
  case 'shieldEnd':commit('护盾术结束',()=>c.conditions=c.conditions.filter(x=>x!=='护盾术'));break;
@@ -70,7 +70,7 @@ function bagResults(){
 page.addEventListener('input',e=>{if(e.target.id==='findItems'){bagQuery=e.target.value;$('#bagResults').innerHTML=bagResults()}});
 function tabsBar(action,chosen,labels){return '<div class="tabsBar">'+labels.map((s,i)=>btn(action+':'+i,s,chosen===i?'current':'')).join('')+'</div>'}
 const shortSources=d=>d.careers.map(q=>jobAlias(q.job)+' '+q.level+' 级').join(' / ');
-const passport=(d,i)=>'<div class="portrait '+portrait(d)+'"></div>';
+const passport=d=>portraitButton(d,'portrait:'+state.index,'heroPicture');
 const meter=d=>'<div class="slimHealth"><div style="width:'+Math.round(d.hp/hitLimit(d)*100)+'%"></div></div>';
 function bagPage(){
  const items=c.bag.reduce((n,x)=>n+x.count,0);

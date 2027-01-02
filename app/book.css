@@ -53,7 +53,6 @@
 .spelltext,.roll strong,.entry .right{overflow-wrap:anywhere}
 #sheet .roll>span{flex:none}
 .tile.symbols{background-image:url(symbols.png);background-size:600% 600%}
-.role.hero,.role.portrait{background-image:linear-gradient(90deg,#031d19bd 0%,#071c1755 49%,transparent 82%),url(heroes.png);background-size:cover,300% 300%;background-position:center,var(--col) var(--row);background-repeat:no-repeat}
 .role0{--col:0%;--row:0%}
 .role1{--col:50%;--row:0%}
 .role2{--col:100%;--row:0%}

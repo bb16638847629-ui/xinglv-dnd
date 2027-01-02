@@ -40,7 +40,8 @@ let state={index:0,cards:initialParty()},storage=true;
 let pendingBackup='';
 try{const saved=localStorage.getItem(key);if(saved){state=JSON.parse(saved);if(state.cards.some(d=>!d.careers)){pendingBackup=saved;localStorage.setItem(key+'.backup050',saved);pendingBackup=''}}}catch{storage=false}
 state.cards.forEach(ensureFields);
-let c=state.cards[state.index],tab=-1,filter=0,previous=null,timer,draft,editing=false;
+if(!state.cards[state.index])state.index=0;
+let c=state.cards[state.index]||emptyFolioCard(),tab=-1,filter=0,previous=null,timer,draft,editing=false;
 function save(){try{if(pendingBackup){localStorage.setItem(key+".backup050",pendingBackup);pendingBackup=""}localStorage.setItem(key,JSON.stringify(state));storage=true}catch{storage=false}}
 function notify(t,undo=false){
  clearTimeout(timer);toast.innerHTML=esc(t)+(undo?btn('undo','撤销'):'');toast.style.display='flex';
@@ -116,7 +117,7 @@ function sheetPage(){
  '<div class="coreStats">'+abilities.map((x,i)=>btn('check:'+i,'<span>'+x+' '+c.stats[i]+'</span><strong>'+signed(mod(c,i))+'</strong><small>豁免 '+signed(mod(c,i)+((c.training.saves||profile(c).saves).includes(i)?prof(c):0)+equipmentBonus(c,'saveBonus')+auraBonus(c))+'</small>','','检定'+x)).join('')+'</div>'+trainingPanel();
  const file=section('职业与规则')+card(row('ruleSet','book-user',versionLabel(c),rulesHint(c))+
  c.careers.map((q,i)=>row('branch:'+i,'swords',jobAlias(q.job)+' '+q.level+' 级',branchLabel(c,q.job,q.path)||'选择子职')).join('')+
- (c.level<20?row('upgrade','arrow-up-right','升级或添加兼职','总等级 '+c.level+' → '+(c.level+1)):'')+row('atlas','book-open','规则库','按书名或简称搜索'))+section('角色档案')+card(row('export','download','导出当前角色')+row('import','upload','导入角色卡或规则包')+row('pack','book-open','导入法术扩展包')+row('template','scroll','下载角色卡模板'));
+ (c.level<20?row('upgrade','arrow-up-right','升级或添加兼职','总等级 '+c.level+' → '+(c.level+1)):'')+row('atlas','book-open','规则库','按书名或简称搜索'))+section('角色档案')+card(row('portrait:'+state.index,'image',getPortrait(c.portraitId)?'查看或更换立绘':'上传角色立绘')+archiveFileRows()+row('pack','book-open','导入法术扩展包'))+deleteCardButton(state.index);
  return header('角色',ib('edit','pencil','编辑角色'))+tabsBar('profileTab',profileTab,['属性与技能','特性与专长','档案与规则'])+'<div class="wrap">'+[main,abilityPanel(),file][profileTab]+'</div>'
 }
 
@@ -138,9 +139,12 @@ function render(){
  if(tab===1){const bar=$('.scrollrings'),active=bar?.querySelector('.selected');if(active)bar.scrollLeft=active.offsetLeft-bar.offsetLeft-bar.clientWidth/2+active.offsetWidth/2}
  $('nav').innerHTML=navs.map(([i,t],n)=>btn('go:'+n,'<span>'+ico(i)+'</span>'+t,n===tab?'active':'')).join('');
 }
+function archiveFileRows(){
+ return row('import','upload','导入角色卡','Excel 或行旅 JSON')+row('export','download','导出当前角色','Excel 或行旅 JSON')+row('template','scroll','下载 Excel 模板','悲灵 v1.1.3 · 2024');
+}
 function menu(){
  show('角色档案',card(state.cards.map((a,i)=>row('switch:'+i,'book-user',a.name,a.level+' 级'+a.job+' · '+a.version+' 版',a===c?ico('check'):'',false)).join(''))+buttons(block('new','创建角色'),block('edit','编辑当前角色','alt'))+section('数据管理')+
- card(row('import','upload','导入角色卡','以新角色保存')+row('export','download','导出当前角色')+row('template','scroll','下载 JSON 模板')+(nativeUpdates?row('updates','download','应用更新','行旅 v'+appVersion):''))+buttons(block('reset','新建一份示例角色','alt')));
+ card(archiveFileRows()+(nativeUpdates?row('updates','download','应用更新','行旅 v'+appVersion):''))+buttons(block('reset','新建一份示例角色','alt'))+deleteCardButton(state.index));
 }
 function action(k,ring,two=false){
  if(spellDef(c,k).level>=0)return castSheet(k);

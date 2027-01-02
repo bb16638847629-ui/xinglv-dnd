@@ -1,4 +1,4 @@
-param([switch]$Preview,[switch]$Inspect,[string]$Repository='', [string]$Notes='加入被遗忘的国度两册（FR）与启封奥秘（AU），可按玩家简称检索。角色独立选择规则，新增背景、职业、子职、专长、法术与魔法物品。旧卡可在「本卡规则」中启用。')
+param([switch]$Preview,[switch]$Inspect,[string]$Repository='', [string]$Notes='角色册支持删除和撤销，立绘改为自己上传。可用悲灵 2024 Excel 模板导入、编辑和导出角色及立绘。选择面板支持搜索、分组与快捷选级。')
 if($Repository -and $Repository -notmatch '^[A-Za-z0-9-]+/[A-Za-z0-9_-]+$'){throw 'Repository must be owner/name'}
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
@@ -32,16 +32,19 @@ node app/test.cjs
 node app/multi.test.cjs
 if(Test-Path app/field.test.cjs){node app/field.test.cjs}
 node app/atlas.test.cjs
-if($Preview){node build.mjs --android "$dir/assets" --preview}else{node build.mjs --android "$dir/assets"}
+node app/card-map.test.cjs
+node app/excel.test.cjs
+$assets="$dir/handbook-assets"
+if($Preview){node build.mjs --android $assets --preview}else{node build.mjs --android $assets}
 node app/update.test.cjs
-New-Item -ItemType Directory -Force -Path "$dir/classes","$dir/assets" | Out-Null
+New-Item -ItemType Directory -Force -Path "$dir/classes",$assets | Out-Null
 
-[IO.File]::WriteAllText("$dir/assets/repository.txt",$Repository)
+[IO.File]::WriteAllText("$assets/repository.txt",$Repository)
 & "$j/javac.exe" --release 8 -encoding UTF-8 -cp $jar -d "$dir/classes" "$src/Main.java" "$src/Updater.java" "$src/UpdateProvider.java"
 & "$j/jar.exe" cf "$dir/code.jar" -C "$dir/classes" .
 & "$j/java.exe" -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --lib $jar --min-api 26 --output $dir "$dir/code.jar"
 & "$bt/aapt2.exe" compile --dir android/res -o "$dir/res.zip"
-& "$bt/aapt2.exe" link -o "$dir/unsigned.apk" -I $jar --manifest "$src/AndroidManifest.xml" -A "$dir/assets" "$dir/res.zip"
+& "$bt/aapt2.exe" link -o "$dir/unsigned.apk" -I $jar --manifest "$src/AndroidManifest.xml" -A $assets "$dir/res.zip"
 Push-Location $dir
 try {
  & "$bt/aapt.exe" add unsigned.apk classes.dex
@@ -70,6 +73,7 @@ if($Repository){
  New-Item -ItemType Directory -Force -Path qa/release | Out-Null
  Copy-Item $apk.FullName qa/release/Xinglv.apk -Force
  Copy-Item -LiteralPath 'demo/行旅.html' -Destination 'qa/release/Xinglv.html' -Force
+ Copy-Item -LiteralPath 'demo/角色卡模板.xlsx' -Destination 'qa/release/Character.xlsx' -Force
  Copy-Item -LiteralPath 'demo/角色卡模板.json' -Destination 'qa/release/Character.json' -Force
  Copy-Item -LiteralPath 'demo/法术扩展包模板.json' -Destination 'qa/release/Spells.json' -Force
  Copy-Item -LiteralPath 'demo/规则包模板.json' -Destination 'qa/release/Rules.json' -Force

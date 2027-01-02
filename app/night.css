@@ -77,7 +77,6 @@ header .icon{background:transparent;color:var(--gold)}header .icon:active{backgr
 .identity .grow>.heroLine{display:flex;align-items:center;gap:14px;margin:3px 0 0;flex-wrap:wrap}
 .heroLine .small{padding:3px 8px;min-height:30px;border:1px solid #aa8a53a6;border-radius:5px;background:#16171790;font-size:12px;color:#e6c58f;gap:3px}.heroLine .small svg{width:14px}
 
-.portrait.expedition{background-image:url(expedition.png);background-size:200% auto;background-position:var(--ex) var(--ey)}
 .extra0{--ex:0%;--ey:8%}.extra1{--ex:100%;--ey:2%}.extra2{--ex:0%;--ey:66%}.extra3{--ex:100%;--ey:66%}
 .pickEntry .portrait.expedition{background-size:auto 200%;background-position:var(--ex) var(--thin-y,0%)}
 .pickEntry .extra2,.pickEntry .extra3{--thin-y:100%}

@@ -1,0 +1,94 @@
+/* Native selects keep their original value and form bindings, but never draw
+   a second, platform-specific control. */
+select.xNative,.xSelect[hidden]{display:none!important}
+.grid>label,.grid>div:has(.xSelect){min-width:0}
+.xSelect{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ width:100%;min-width:0;min-height:46px;margin:5px 0 0;padding:10px 12px;
+ border:1px solid #494744;border-radius:7px;
+ background:#222427;color:var(--ink);font-size:15px;line-height:1.45;font-weight:500;text-align:left
+}
+.xSelect span,#selectSheet [role=option] span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.xSelect svg{flex:none;width:17px;height:17px;color:var(--gold)}
+.xSelect[aria-expanded=true],.xSelect:active{border-color:#ac8c5a}
+.xSelect:disabled{background:#1e2022;border-color:#363738;color:#a9a69f;opacity:1}
+.xSelect:disabled svg{visibility:hidden}
+.xSelect:focus-visible,#selectSheet button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.catalogSelect .xSelect{flex:1;margin:0}
+.careerPrep .xSelect{margin-bottom:3px}
+#chooser .pickHead b{white-space:normal;overflow:visible}
+#chooser .pickFilters{
+ display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+ grid-template-columns:none;align-items:stretch;gap:7px
+}
+#chooser .pickFilters:has(>select:nth-of-type(4)){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+#chooser .pickFilters .xSelect{padding:7px 9px;gap:4px;margin:0;font-size:13px;min-height:44px;background:#222529}
+#chooser .pickFilters .xSelect svg{width:15px;height:15px}
+#chooser .pickFilters .xFiltered{background:#352d22;color:#f0d39f;border-color:#806846}
+@media(max-width:359px){
+ #chooser .pickFilters{gap:5px}
+ #chooser .pickFilters .xSelect{padding-inline:6px;gap:3px}
+}
+
+#selectSheet{
+ width:min(100%,490px);max-height:84vh;max-height:min(84dvh,720px);margin:auto auto 0;
+ padding:4px 16px calc(14px + env(safe-area-inset-bottom));
+ overflow:hidden;overscroll-behavior:contain;
+ color:var(--ink);background:#1b1d20;border-top:1px solid #8b7049;
+ border-radius:18px 18px 0 0;box-shadow:0 -10px 42px #0006
+}
+#selectSheet[open]{display:flex;flex-direction:column;animation:xSelectRise .14s ease-out}
+#selectSheet::backdrop{background:rgba(6,7,9,.68);touch-action:none}
+#selectSheet [hidden]{display:none!important}
+.xSelectHead{display:flex;align-items:center;gap:10px;flex:none;padding:5px 0 9px;border-bottom:1px solid #403b33}
+.xSelectHead h2{font-size:20px;line-height:1.4;overflow-wrap:anywhere;min-width:0}
+.xCount{margin-left:auto;color:var(--muted);font-size:13px;flex:none;font-variant-numeric:tabular-nums}
+.xClose,.xSearch button{flex:none;display:grid;place-items:center;width:44px;height:44px;color:#c4bdb0}
+.xClose{margin-right:-7px}
+.xClose svg{width:22px;height:22px}
+.xSearch{flex:none;display:flex;align-items:center;gap:9px;padding-left:11px;margin:11px 0 7px;border:1px solid #494744;border-radius:7px;background:#232528}
+.xSearch:focus-within{border-color:var(--gold)}
+.xSearch>svg,.xSearch button svg{flex:none;width:18px;height:18px;color:var(--gold)}
+.xSearch input[type=search]{flex:1;min-width:0;padding:10px 8px 10px 0;min-height:44px;margin:0;font-size:16px;line-height:1.4;background:transparent;color:var(--ink);border:0;outline:0}
+.xSearch input::-webkit-search-cancel-button{display:none}
+#xSelectList{
+ min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;
+ scrollbar-color:#71604a transparent;padding-block:5px
+}
+#xSelectList [role=option]{
+ display:flex;align-items:center;gap:12px;justify-content:space-between;
+ width:100%;min-width:0;min-height:52px;padding:12px 11px;text-align:left;
+ border-bottom:1px solid #343537;color:#ede8df;font-size:16px;line-height:1.5
+}
+#xSelectList [role=option]:last-child{border-bottom-color:transparent}
+#xSelectList [role=option] svg{flex:none;color:var(--gold);width:19px;height:19px;stroke-width:2.4}
+#xSelectList [aria-selected=false] svg{visibility:hidden}
+#xSelectList [aria-selected=true]{color:#f0d2a0;font-weight:600;background:#373025;border-radius:7px;border-color:transparent}
+#xSelectList [role=option]:disabled{opacity:1;color:#999893}
+#xSelectList [role=option] small{flex:none;color:#a8a7a4;font-size:12px}
+#xSelectList .xGroup{padding:12px 11px 5px;color:var(--gold);font-size:13px}
+#xSelectList.xNumbers{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:8px;padding-top:15px;font-variant-numeric:tabular-nums}
+#xSelectList.xNumbers [role=option]{min-height:48px;justify-content:center;background:#24272a;border:1px solid #414346;border-radius:7px;padding:8px 2px;line-height:1.3}
+#xSelectList.xNumbers [aria-selected=true]{background:#dab980;border-color:#dab980;color:#211c15}
+#xSelectList.xNumbers [role=option]:disabled{opacity:.4}
+#xSelectList.xNumbers small{display:none}
+#selectSheet .xEmpty{display:grid;place-items:center;min-height:112px;color:var(--muted);font-size:14px}
+#selectSheet .xApply{margin-top:10px;flex:none}
+@keyframes xSelectRise{from{transform:translateY(16px);opacity:.7}to{transform:none;opacity:1}}
+@media(min-width:600px){
+ #selectSheet{width:440px;margin:auto;border-radius:16px;border:1px solid #68563b}
+}
+@media(max-height:470px){
+ /* The on-screen keyboard can leave less than 300 px for the item picker. */
+ #chooser .pickHead{min-height:48px;padding-block:3px}
+ #chooser .pickBrowser{overflow-y:auto;overscroll-behavior:contain}
+ #chooser .pickControls{padding-block:6px}
+ #chooser .pickFilters{margin-top:5px}
+ #chooser .pickBody{flex:1 0 110px}
+ #chooser #pickCount{padding-bottom:5px}
+ #selectSheet{max-height:95vh;max-height:95dvh;padding-block:0 calc(6px + env(safe-area-inset-bottom))}
+ .xSelectHead{padding-block:2px}
+ .xSearch{margin:6px 0 2px}
+ #xSelectList [role=option]{min-height:44px;padding-block:9px}
+}
+@media(prefers-reduced-motion:reduce){#selectSheet[open]{animation:none}}

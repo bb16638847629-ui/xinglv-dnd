@@ -88,8 +88,6 @@ header{padding:19px var(--gutter) 12px}header h1{font-size:25px}header .icon{bac
 .createbar{display:flex;gap:10px;background:white;border-radius:19px;padding:10px;margin-bottom:18px;box-shadow:0 3px 13px #09281b14}
 .rosterCard{position:relative;width:100%;border-radius:20px;overflow:hidden;display:flex;align-items:center;aspect-ratio:2.42;background:#174639;box-shadow:0 4px 8px #0d302714;margin-bottom:14px;isolation:isolate;color:white}
 .portrait,.rosterCard:after{position:absolute;inset:0;z-index:-1}
-.portrait.mage,.hero.mage{background:linear-gradient(90deg,#061f1b88,transparent 77%),linear-gradient(0deg,#051d19a8,transparent 45%),url(hero.png) 65% 38% /cover}
-.portrait.priest,.portrait.fighter,.hero.priest,.hero.fighter{background-image:linear-gradient(90deg,#160c04ce 0%,#1e15116e 42%,transparent 74%),url(party.png);background-size:cover,100% auto;background-repeat:no-repeat;background-position:center,center 10%}
 .portrait.fighter,.hero.fighter{background-position:center,center 90%}
 .rosterCard:after{content:"";background:linear-gradient(90deg,#02161080,transparent 82%)}
 .bio{padding:0 19px;width:100%;text-shadow:0 1px 5px #061912a8}

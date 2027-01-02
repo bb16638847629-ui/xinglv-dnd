@@ -52,7 +52,7 @@ function openRefs(i){
 function referenceClick(a,i){
  switch(a){
  case 'refs':openRefs(i);break;
- case 'credit':show('资料来源与许可','<p class="legal">'+esc('中文名、分类与前提参照 5E 不全书（5echm.kagangtuya.top）。扩展选项含自编速记。\n\n'+attribution+'\n\n'+data.license+'\n\n'+bfPages[0])+'</p>');break;
+ case 'credit':show('资料来源与许可','<p class="legal">'+esc('中文名、分类与前提参照 5E 不全书（5echm.kagangtuya.top）。扩展选项含自编速记。\n\nExcel 空白模板采用悲灵制作的《DND5.5E 人物卡》v1.1.3（2024）。\n\n'+attribution+'\n\n'+data.license+'\n\n'+bfPages[0])+'</p>');break;
  case 'bring':{
  const x=edition(c).refs[i];pickItems(x.group==='魔法物品',x.group==='魔法物品'?magicTemplate(c,x):standardItem(c,x));break}
 

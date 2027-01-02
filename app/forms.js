@@ -25,7 +25,7 @@ function editor(edit,job='法师'){
  '<details class="reference"><summary>护甲与施法设置</summary><div class="grid">'+select('AC 计算','guard',['自动计算','手动基础','保留当前方式'],d.guard==='auto'?'自动计算':d.guard==='manual'?'手动基础':'保留当前方式')+
  num('手动基础 AC','ac',d.ac,1,50)+select('专长施法属性','featAbility',abilities,abilities[d.featAbility??profile(d).magic??3])+select('种族施法属性','raceStat',abilities.slice(3),abilities[d.raceStat??3])+
  '</div>'+num('额外法术攻击加值','extra',d.spellBonus,-10,10)+'</details>'+
- '<label>其他特性与笔记<textarea id="notes" rows="2" maxlength="2000">'+esc(d.notes)+'</textarea></label><div class="stickySubmit">'+submitBtn(edit?'保存修改':'创建角色')+'</div></form>';
+ '<label>其他特性与笔记<textarea id="notes" rows="2" maxlength="2000">'+esc(d.notes)+'</textarea></label>'+(edit?deleteCardButton(state.index):'')+'<div class="stickySubmit">'+submitBtn(edit?'保存修改':'创建角色')+'</div></form>';
  show(edit?'编辑角色':'创建角色',form);
  $('#level').disabled=edit;
  const fields=['version','level','guard','ac','speed','max',...abilities.map((v,i)=>'s'+i)];
@@ -49,7 +49,7 @@ function refreshDraft(fieldName){
  if(fieldName==='guard')d.guard=['auto','manual',editing?c.guard:'auto'][$('#guard').selectedIndex];
  $('#acNow').textContent=defense(d).total;
  const req=pathLevel(d),pack=optionalJobs[j];
- $('#draftPortrait').innerHTML=btn('draftPortrait','<div class="portrait '+portrait(d)+'"></div><div class="grow">角色插画<small>'+esc(d.artIndex==null?'跟随职业':jobAlias(Object.keys(profiles)[d.artIndex]))+'</small></div>'+ico('chevron-right','arrow'),'portraitPicker');
+ $('#draftPortrait').innerHTML=draftPortraitButton(d);
  $('#originChoice').innerHTML=(editing?row('draftPacks','book-user','启用的规则',rulesHint(d)):'')+(editing?'<div class="pad"><b>'+esc(careerLabel(d))+'</b><div class="sub">等级与兼职在角色升级中调整</div></div>':row('draftJob','swords',jobAlias(j),'生命骰 d'+profile(d).die+(pack?' · '+bookOf(d,pack)+(jobOn(d,j)?'':' · 暂停'):'')))+
  (!editing?row('draftPacks','book-user','启用的规则',rulesHint(d)):'')+
  row('draftPath','git-branch',path?branchLabel(d,j,path):'选择子职',req+' 级生效'+(path&&!subPaths(d,j).includes(path)?' · 暂停':''))+
@@ -67,7 +67,6 @@ function editChoice(a,i){
  refreshDraft();const d=draft;
  if(a==='draftPacks')draftRules(d);
  if(a==='draftBackground')pickBackground(d);
- if(a==='draftPortrait')pickRows({title:'选择角色插画',rows:portraitChooserRows(d.artIndex??Object.keys(profiles).indexOf(d.job)),placeholder:'搜索职业',footer:block('pickOther','跟随职业','alt'),choose:r=>{if(r)d.artIndex=r.artIndex;else delete d.artIndex;refreshDraft()}});
  if(a==='draftJob')pickJob(d.job,j=>{
  if(j===d.job)return;
  $('#job').value=j;$('#path').value='';const p=profiles[j];p.stats.forEach((v,i)=>$('#s'+i).value=v);$('#ac').value=p.ac;$('#featAbility').selectedIndex=p.magic??3;refreshDraft('job')
@@ -144,7 +143,7 @@ sheet.addEventListener('submit',e=>{
   refreshDraft();
   const d=editing?draft:character(val('name'),val('job'),integer('level'));
   for(const k of ['version','name','race','background','notes'])d[k]=val(k);
-   Object.assign(d,{disabled:draft.disabled,atlasVersion:1,bgPage:draft.bgPage||0,artIndex:draft.artIndex,elfCantrip:draft.elfCantrip,racePack:draft.racePack||'',guard:draft.guard,ac:draft.ac,max:draft.max,speed:draft.speed,stats:draft.stats,features:draft.features,featPacks:draft.featPacks,spellBonus:integer('extra'),featAbility:$('#featAbility').selectedIndex,raceStat:$('#raceStat').selectedIndex+3,path:!!val('path')});
+   Object.assign(d,{disabled:draft.disabled,atlasVersion:1,bgPage:draft.bgPage||0,portraitId:draft.portraitId,portraitPosition:draft.portraitPosition,elfCantrip:draft.elfCantrip,racePack:draft.racePack||'',guard:draft.guard,ac:draft.ac,max:draft.max,speed:draft.speed,stats:draft.stats,features:draft.features,featPacks:draft.featPacks,spellBonus:integer('extra'),featAbility:$('#featAbility').selectedIndex,raceStat:$('#raceStat').selectedIndex+3,path:!!val('path')});
   if(!editing){d.hp=d.max;d.slots=[...caps(d)];delete d.book;initBook(d);d.fav=[...spells(d).slice(0,2),profile(d).weapon];ensureFields(d);const before=clone(d);d.careers[0].path=val('path');reconcile(d,before);add(d);return}
   d.hp=Math.min(d.max,d.hp);d.careers[0].path=val('path');reconcile(d,c);
 
@@ -161,22 +160,17 @@ function valid(d){
  arr(d.slots,(n,i)=>int(n,caps(d)[i]))&&d.slots.length===caps(d).length&&arr(d.features,x=>Object.keys(feats).includes(x)||[2014,2024].some(y=>data[y].refs.some(r=>r.group==='专长'&&r.name===x)))&&str(d.notes,2000)&&typeof d.free==='boolean'&&arr(d.conditions,x=>str(x,12))&&validBook(d)&&arr(d.fav,x=>Number.isSafeInteger(x)&&(!!catalog[x]||!!d.book.edits[x]))&&
  arr(d.bag,i=>i&&str(i.name,100)&&types.includes(i.type)&&(int(i.pic,31)||int(i.pic,815,800)||weaponTypes.includes(i.pic))&&int(i.count)&&str(i.note)&&(i.equipped===undefined||typeof i.equipped==='boolean')&&(i.bonus===undefined||int(i.bonus,10))&&(i.type!=='武器'||weaponTypes.includes(i.pic)))&&arr(d.logs,l=>l&&str(l.time)&&str(l.text,5000));
 }
-function importCard(raw){
- try{const obj=JSON.parse(raw.replace(/^\uFEFF/,''));if(obj.format==='xinglv-rules-1'){loadRulePack(obj);return}if(obj.format==='xinglv-pack-1'){importSpells(obj);return}if(obj.format!=='xinglv-1'||!valid(ensureFields(obj.character)))throw Error();add(obj.character);notify('已导入 '+c.name)}
- catch{show('无法导入',hint('请使用行旅导出的 JSON 文件，或下载模板后检查属性、生命值和法术位。')+buttons(block('template','下载模板')))}
+function importCard(raw){return archiveFiles.process(raw)}
+function download(which){
+ if(which===true)archiveFiles.template();
+ else if(which===false)archiveFiles.exportMenu();
+ else archiveFiles.backup(which)
 }
-function download(template){
- const data=JSON.stringify(typeof template==='object'?template:template==="pack"?packSample:{format:'xinglv-1',character:template?sample():c},null,2);
- const name=(typeof template==='object'?'行旅规则包':template==='pack'?'法术扩展包模板':template?'角色卡模板':c.name.replace(/[^a-zA-Z0-9\u4e00-\u9fff]/g,'_'))+'.json';
- close();if(window.Travel){Travel.saveFile(name,data);return}
- const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
-}
-$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';try{importCard(f.size>2000000?'':await f.text())}catch{importCard('')}};
 sheet.addEventListener('click',e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)close()});
 document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-act]');if(!el)return;
  const [a,arg,sub]=el.dataset.act.split(':'),i=Number(arg),j=Number(sub),x=c.bag[i];
- if(shelfClick(a,i,j,el)||editChoice(a,i)||fieldClick(a,i,j)||extraClick(a,i,j))return;
+ if(archiveFiles.click(a,i)||portraitClick(a,i)||shelfClick(a,i,j,el)||editChoice(a,i)||fieldClick(a,i,j)||extraClick(a,i,j))return;
  if(a==='updates'){openUpdates();return}
  if(a==='updateAction'){Travel.update(arg==='bind'?'bind:'+val('updateRepo'):arg);return}
  if(referenceClick(a,i)||bookClick(a,i))return;
@@ -225,7 +219,5 @@ document.addEventListener('click',e=>{
  case 'remove':commit('移除 '+x.name,()=>{c.sources=c.sources.filter(s=>s.kind!=='物品'||s.itemId!==x.uid);c.bag.splice(i,1);keepActions()});break;
  }
 });
-function back(){if(pickerBack())return true;if(sheet.open)close();else if(tab>0)go(0);else if(tab===0)go(-1);else return false;return true}
-render();
-if(!storage)notify('无法本地保存，请及时导出角色卡');
-dailyCheck();
+function back(){if(window.closeSelectSheet?.())return true;if(portraitBack())return true;if(pickerBack())return true;if(sheet.open)close();else if(tab>0)go(0);else if(tab===0)go(-1);else return false;return true}
+archiveFiles.boot();

@@ -6,19 +6,21 @@ function initialParty(){
  return [w,p,f];
 }
 function ensureFields(d){
+ delete d.artIndex;
  d.spent??={};d.spellBonus??=0;d.path??=false;initBook(d);return modernize(d);
 }
-function portrait(d){const n=d.artIndex??({邪狱使:12,督军:2,铳士:13,怪物猎人:14,拳斗士:6,血族:15,魔战士:11})[d.job]??Object.keys(profiles).indexOf(d.job);return n>=12?'expedition extra'+(n-12):['mage','priest','fighter'][n]||'role role'+((n-3)%9)}
+// Empty rosters still need a rule context for browsing the library. Never save it as a card.
+function emptyFolioCard(){return ensureFields(character('','法师',1))}
 function roster(){
- const one=(d,i)=>btn('switch:'+i,
- '<div class="portrait '+portrait(d)+'"></div><div class="plateTint"></div><div class="plateFrame"></div>'+
- '<div class="plateText"><div class="plateTop">'+ico('rank')+'<span>'+d.level+' 级</span><i></i>'+esc(d.careers.map(q=>jobAlias(q.job)).join(' / '))+'</div>'+
- '<b class="plateName">'+esc(d.name)+'</b><div class="plateMeta">'+esc(d.race)+'<span>·</span>'+(d.version==='2014'?'5.1':'5.2')+'</div>'+
- '<div class="plateCount">'+ico('heart')+'<b>'+d.hp+'</b><small>/ '+hitLimit(d)+'</small>'+meter(d)+'</div></div>','characterPlate');
+ const one=(d,i)=>'<article class="characterPlate"><div class="plateFrame"></div>'+btn('switch:'+i,
+ '<div class="plateTop">'+ico('rank')+'<span>'+d.level+' 级</span><i></i><span class="shorten">'+esc(d.careers.map(q=>jobAlias(q.job)).join(' / '))+'</span></div>'+
+ '<b class="plateName">'+esc(d.name)+'</b><div class="plateMeta"><span class="shorten">'+esc(d.race)+'</span><span>·</span>'+(d.version==='2014'?'5.1':'5.2')+'</div>'+
+ '<div class="plateCount'+(d.hp>99||hitLimit(d)>99?' wide':'')+'">'+ico('heart')+'<b>'+d.hp+'</b><small>/ '+hitLimit(d)+'</small>'+meter(d)+'</div>','plateText')+
+ portraitButton(d,'portrait:'+i,'platePicture')+deleteCardButton(i,true)+'</article>';
  return '<section class="folio"><div class="coverHead"><div class="coverName">'+ico('icosahedron')+'<h1>角色册</h1></div><div class="flex">'+small('import','upload','导入')+ib('folioMenu','ellipsis-vertical','角色册选项')+'</div></div>'+
- '<div class="filigree"><i></i></div><div class="partyList">'+state.cards.map(one).join('')+'</div>'+
+ '<div class="filigree"><i></i></div><div class="partyList">'+(state.cards.map(one).join('')||empty('还没有角色'))+'</div>'+
  btn('new',ico('plus')+'创建角色','newEntry')+
- '<div class="center misc">'+small('atlas','book-open','规则库')+'<i></i>'+small('template','download','角色卡模板')+'</div>'+updateButton()+'</section>'
+ '<div class="center misc">'+small('atlas','book-open','规则库')+'<i></i>'+small('template','download','Excel 模板')+'</div>'+updateButton()+'</section>'
 }
 
 
