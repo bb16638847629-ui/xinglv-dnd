@@ -2,7 +2,7 @@ const versionLabel=d=>d.version==='2014'?'5.1 · 2014':'5.2 · 2024';
 const careerLabel=d=>d.careers.map(q=>jobAlias(q.job)+' '+q.level).join(' / ');
 const submitBtn=t=>buttons('<button class="btn">'+t+'</button>');
 const formBox=(key,body,t)=>'<form data-form="'+key+'">'+body+submitBtn(t)+'</form>';
-const pickPack=(id,v)=>select('所属规则',id,['基础规则',...modulesOf(c).map(m=>m[1])],modulesOf(c).find(m=>m[0]===v)?.[1]);
+const pickPack=(id,v)=>select('所属规则',id,['基础规则',...modulesOf(c).map(m=>bookOf(c,m[0]))],v?bookOf(c,v):'基础规则');
 const packValue=id=>modulesOf(c)[$('#'+id).selectedIndex-1]?.[0]||'';
 const restoreTimes=['手动','短休','长休'];
 const paymentsMenu=['次数','法术位','次数或法术位','不限'];
@@ -49,56 +49,58 @@ function castSheet(k,index=-1,pay=-1){
  panel(g.rows.map(([x,y])=>roll(esc(x),esc(y))).join('')+hint(esc(s.dc?'固定 DC '+s.dc:abilities[s.ability]+' '+signed(mod(c,s.ability))+' · 熟练 '+signed(prof(c)))))+
  (g.links.length?'<div class="effects">'+g.links.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>':'')+
  (c.conditions.some(z=>['中毒','倒地','目盲','束缚'].includes(z))&&g.rows[0][0].includes('攻击')?hint('攻击具有劣势。无优势抵消时投两次取低。'):'')+
- (v.focus?'<label class="flex"><input id="maintain" type="checkbox" checked>施放后专注此法术</label>':'')+(sheetACEffect(c,k)?k===19&&worn(c,'armor')?hint('身穿护甲，法师护甲只能施给其他符合条件的目标。'):'<label class="flex"><input id="selfArmor" type="checkbox" '+([3,19].includes(k)?'checked':'')+'>给自己应用'+sheetACEffect(c,k)+(k===3?' · 下回合开始时结束':'')+'</label>':'')+
- '<input type="hidden" id="srcIndex" value="'+index+'">'+buttons(block('useCast:'+k+':'+pay,usable(opt)?'确认施放 · '+esc(opt.label):'没有可用资源','',!usable(opt)))+
+ castExtras(c,v,g,opt)+
+ (v.focus&&isFreeOfFocus(s,opt)?hint('本次专长免费施展无需专注。'):v.focus?'<label class="flex"><input id="maintain" type="checkbox" checked>施放后专注此法术</label>':'')+(sheetACEffect(c,k)?k===19&&worn(c,'armor')?hint('身穿护甲，法师护甲只能施给其他符合条件的目标。'):'<label class="flex"><input id="selfArmor" type="checkbox" '+([3,19].includes(k)?'checked':'')+'>给自己应用'+sheetACEffect(c,k)+(k===3?' · 下回合开始时结束':'')+'</label>':'')+
+ '<input type="hidden" id="srcIndex" data-key="'+k+'" value="'+index+'">'+buttons(block('useCast:'+k+':'+pay,usable(opt)?'确认施放 · '+esc(opt.label):'没有可用资源','',!usable(opt)))+
  buttons(small('pin:'+k,'star',c.fav.includes(k)?'移出常用':'加入常用'),small('spellEdit:'+k,'pencil','编辑法术'))+
- hint(esc([rings[v.level],v.school,g.time,g.range].join(' · ')))+'<p class="spelltext">'+esc(v.description)+'</p>'+hint(esc(g.tip))+spellSource(k),v.pic)
+ hint(esc([rings[v.level],v.school,g.time,g.range].join(' · ')))+'<p class="spelltext">'+esc(v.description)+'</p>'+hint(esc(g.tip))+spellSource(k),v.pic);bindCastExtras(c,v,g,opt)
 }
 function useCast(k,j){
  const s=sourcesFor(c,k)[integer('srcIndex')],opt=payments(c,k,s)[j],v=spellDef(c,k);
  if(!usable(opt))return;
- commit(v.name+' · '+s.name+' · '+opt.label+(opt.left!==Infinity?' · 剩余 '+(opt.left-(s.item?opt.cost:1)):''),()=>{
- opt.run();if(v.focus&&$('#maintain')?.checked){clearFocus(c);c.focusId=k;c.focusName=v.name;if(!c.conditions.includes('专注'))c.conditions.unshift('专注')}
+ const extra=readCastExtras(c,v,opt);if(!extra)return;
+ commit(v.name+' · '+s.name+' · '+opt.label+extra.log+(opt.left!==Infinity?' · 剩余 '+(opt.left-(s.item?opt.cost:1)):''),()=>{
+ opt.run();extra.run();if(v.focus&&$('#maintain')?.checked){clearFocus(c);c.focusId=k;c.focusName=v.name;if(s.name==='夜宴狂欢之恩惠')c.focusSteady=true;if(!c.conditions.includes('专注'))c.conditions.unshift('专注')}
  if($('#selfArmor')?.checked&&(!v.focus||$('#maintain')?.checked))checkOnSelf(c,k)
  },v.level?'spell':'cantrip')
 }
 function trainingPanel(){
  return section('技能检定',small('training','pencil','熟练项'))+card('<div class="talents">'+skillNames.map((name,i)=>{
- const v=skillValue(c,i);return btn('skill:'+i,'<span><b>'+name+'</b><small>'+abilities[v.stat]+' · '+modes[v.rank]+'</small></span><strong>'+signed(v.total)+'</strong>','between')
+ const v=skillValue(c,i);return btn('skill:'+i,'<span><b>'+name+'</b><small>'+abilities[v.stat]+' · '+modes[v.rank]+'</small></span><strong>'+signed(v.total)+(skillDie(c,i)?' + 1d4':'')+'</strong>','between')
  }).join('')+'</div>')+section('熟练项')+card(row('training','shield','武器、护甲、工具与豁免',careerLabel(c)))
 }
 function trainingSheet(){
  const t=c.training;
- show('熟练项',panel(c.careers.map((q,i)=>'<p><b>'+q.job+(i?' · 兼职':' · 起始')+'</b><br>'+(!jobOn(c,q.job)?'暂停':proficiency(c,i))+'</p>').join(''))+
- formBox('training',section('豁免熟练')+'<div class="grid three">'+abilities.map((a,i)=>'<label class="flex"><input type="checkbox" name="save" value="'+i+'" '+((t.saves||profile(c).saves).includes(i)?'checked':'')+'>'+a+'</label>').join('')+'</div>'+
+ show('熟练项',panel(c.careers.map((q,i)=>'<p><b>'+esc(q.job)+(i?' · 兼职':' · 起始')+'</b><br>'+(!jobOn(c,q.job)?'暂停':proficiency(c,i))+'</p>').join(''))+
+ (originOf(c)&&activePage(c,c.bgPage)?hint(esc(tagLine(c.background,originOf(c).skills,originOf(c).tools))):'')+formBox('training',section('豁免熟练')+'<div class="grid three">'+abilities.map((a,i)=>'<label class="flex"><input type="checkbox" name="save" value="'+i+'" '+((t.saves||profile(c).saves).includes(i)?'checked':'')+'>'+a+'</label>').join('')+'</div>'+
  field('额外武器（用顿号分隔）','weapons',t.weapons,'text','maxlength="200"')+field('护甲与盾牌补充','armor',t.armor,'text','maxlength="200"')+field('工具与乐器','tools',t.tools,'text','maxlength="200"')+hint('习得顺序 · '+c.order.join(' → ')),'保存熟练项'))
 }
 function skillSheet(i){
  const x=skillValue(c,i);
- show(skillNames[i],formBox('skill:'+i,'<div id="skillRoll"></div>'+select('熟练程度','rank',['随职业',...modes],modes[c.skills[i]?.rank]||'随职业')+num('额外调整','adj',c.skills[i]?.extra||0,-30,30),'保存检定'));
+ show(skillNames[i],formBox('skill:'+i,'<div id="skillRoll"></div>'+select('熟练程度','rank',['自动',...modes],modes[c.skills[i]?.rank]||'自动')+num('额外调整','adj',c.skills[i]?.extra||0,-30,30),'保存检定'));
  function preview(){const v=skillValue({...c,skills:{[i]:editSkill()}},i);
- $('#skillRoll').innerHTML=panel(roll('技能检定','1d20 '+signed(v.total))+hint(abilities[x.stat]+' '+signed(v.base)+' · '+modes[v.rank]+' '+signed(v.pb)+' · 调整 '+signed(v.extra)+(i===3&&defense(c).stealth?' · 所穿护甲导致隐匿劣势':'')))}
+ $('#skillRoll').innerHTML=panel(roll('技能检定','1d20 '+signed(v.total)+(skillDie(c,i)?' + 1d4':''))+(skillDie(c,i)?hint(skillDie(c,i)+' · 额外投 1d4。'):'')+hint(abilities[x.stat]+' '+signed(v.base)+' · '+modes[v.rank]+' '+signed(v.pb)+' · 调整 '+signed(v.extra)+(i===3&&defense(c).stealth?' · 所穿护甲导致隐匿劣势':'')+(checkEffects(c)?' · '+checkEffects(c):'')))}
  $('#rank').onchange=preview;$('#adj').oninput=preview;preview()
 }
 function editSkill(){return {rank:$('#rank').selectedIndex-1<0?undefined:$('#rank').selectedIndex-1,extra:integer('adj')}}
-const auraBonus=d=>jobLevel(d,'圣武士')>=6&&!d.conditions.some(s=>['失能','昏迷'].includes(s))?Math.max(1,mod(d,5)):0;
+const auraBonus=d=>jobLevel(d,'圣武士')>=6&&!incapacitated(d)?Math.max(1,mod(d,5)):0;
 function statSheet(i){const save=(c.training.saves||profile(c).saves).includes(i),aura=auraBonus(c);
- show(abilities[i],panel(roll('属性检定','1d20 '+signed(mod(c,i)+stoneBonus(c)))+roll('豁免检定','1d20 '+signed(mod(c,i)+(save?prof(c):0)+aura+equipmentBonus(c,"saveBonus"))+(c.conditions.includes('祝福术')?' + 1d4':'')))+hint((save?'豁免熟练 '+signed(prof(c)):'豁免未熟练')+(equipmentBonus(c,'saveBonus')?' · 装备 '+signed(equipmentBonus(c,'saveBonus')):'')+(aura?' · 意识清醒时守护灵光 +'+aura:''))+buttons(block('training','调整熟练项','alt')))}
+ show(abilities[i],panel(roll('属性检定','1d20 '+signed(mod(c,i)+stoneBonus(c)-checkPenalty(c)))+roll('豁免检定','1d20 '+signed(mod(c,i)-checkPenalty(c)+(save?prof(c):0)+aura+equipmentBonus(c,"saveBonus"))+(c.conditions.includes('祝福术')?' + 1d4':'')))+hint((save?'豁免熟练 '+signed(prof(c)):'豁免未熟练')+(equipmentBonus(c,'saveBonus')?' · 装备 '+signed(equipmentBonus(c,'saveBonus')):'')+(aura?' · 意识清醒时守护灵光 +'+aura:''))+(checkEffects(c)?hint(checkEffects(c)):'')+saveNotes(c,i).map(t=>hint(esc(t))).join('')+buttons(block('training','调整熟练项','alt')))}
 function advanceSheet(){
- show('角色升级',section('提升现有职业')+card(c.careers.map(q=>row('advanceJob:'+Object.keys(profiles).indexOf(q.job),'arrow-up-right',q.job+' '+q.level+' → '+(q.level+1),q.path||'未选子职')).join(''))+
+ show('角色升级',section('提升现有职业')+card(c.careers.map(q=>row('advanceJob:'+Object.keys(profiles).indexOf(q.job),'arrow-up-right',q.job+' '+q.level+' → '+(q.level+1),branchLabel(c,q.job,q.path)||'未选子职')).join(''))+
  section('添加兼职')+card(Object.keys(profiles).map((j,i)=>jobOn(c,j)&&!c.careers.some(q=>q.job===j)?row('advanceJob:'+i,'plus',j,missing(c,j).join('、')||'满足属性前提'):'').join('')))
 }
-function jobSheet(j,advance){
+function jobSheet(j,advance,initial){
  const q=c.careers.find(x=>x.job===j),n=(q?.level||0)+Number(advance),die=profiles[j].die;
  if(!jobOn(c,j))return ruleSheet();
  if(!q&&missing(c,j).length)return show('兼职前提',hint('尚需 '+missing(c,j).join('、'))+buttons(block('edit','编辑属性')));
  const l=pathLevel({...c,job:j}),bonus=[4,8,12,16,19,...(j==='战士'?[6,14]:j==='游荡者'?[10]:[])].includes(n);
- show(j+' · '+n+' 级',formBox((advance?'levelJob:':'branchJob:')+Object.keys(profiles).indexOf(j),'<input type="hidden" id="branchPath" value="'+esc(q?.path||'')+'"><div class="choicesCard" id="branchButton"></div>'+'<div id="branchInfo"></div>'+
+ show(j+' · '+n+' 级',formBox((advance?'levelJob:':'branchJob:')+Object.keys(profiles).indexOf(j),'<input type="hidden" id="branchPath" value="'+esc(initial??q?.path??'')+'"><div class="choicesCard" id="branchButton"></div>'+'<div id="branchInfo"></div>'+
  (advance?num('生命骰 d'+die+'（默认固定值）','newDie',die/2+1,1,die)+(bonus?select(n===19&&c.version==='2024'?'传奇恩惠或属性提升':'属性提升或专长','improve',['稍后决定',...abilities.filter((a,i)=>c.stats[i]<20).map(a=>a+' +2'),'选择专长…']):''): '')+'<div id="advanceInfo"></div>',advance?'确认升级':'保存子职'));
  function preview(){
  const x=clone(c);applyClass(x,j,advance);const p=project(x,x.careers.findIndex(a=>a.job===j)),b=targets(p);
- $('#branchInfo').innerHTML=hint(esc(pathNote(c,val('branchPath'))||''));
- $('#branchButton').innerHTML=row('choosePath','git-branch',branchText(val('branchPath'),c.version)||'选择子职',l+' 级生效');
+ $('#branchInfo').innerHTML=previewBranch(x,j,n,advance);
+ $('#branchButton').innerHTML=row('choosePath','git-branch',branchLabel(c,j,val('branchPath'))||'选择子职',l+' 级生效');
  $('#branchButton').querySelector('button').onclick=()=>pickPath(c,j,val('branchPath'),path=>{$('#branchPath').value=path;preview()});
  $('#advanceInfo').innerHTML=panel(roll('总等级',x.level)+roll('生命上限',x.max)+roll('熟练加值',signed(prof(x)))+(profile(p).magic!=null?roll(byKnown(p)?'已知':'准备',b.prepared)+roll('最高可选',rings[caps(p).length]):'')+hint(proficiency(x,x.careers.findIndex(a=>a.job===j))))
  }
@@ -138,23 +140,9 @@ function packInfo(id){
  const sub=Object.entries(branches[id]||{}).map(([j,s])=>j+' · '+s),f=Object.keys(extraFeats[id]||{}),r=extraRaces[id]?.split(' ')||[],sp=ruleSpells[id]||[];
  return [sub.length?sub.reduce((a,b)=>a+b.split(' ').length-2,0)+' 个子职':'',f.length?f.length+' 个专长':'',r.length?r.length+' 个种族':'',sp.length?sp.length+' 道法术':'',magicItems[id]?magicItems[id].length+' 件物品':'',id==='bf'?bfPages.length+' 页':''].filter(Boolean).join(' · ')
 }
-function ruleSheet(){
- show('本卡规则',formBox('ruleSet',select('基础版本','year',['5.1 · 2014','5.2 · 2024'],versionLabel(c))+section('启用扩展',small('import','upload','导入规则包'))+
- modulesOf(c).map(([id,name,desc],i)=>'<div class="module"><label class="flex"><input type="checkbox" name="modules" value="'+esc(id)+'" '+(enabled(c,id)?'checked':'')+'><span>'+esc(name)+'<small>'+esc(packInfo(id)||desc)+'</small></span></label>'+ib('module:'+i,'chevron-right','查看'+esc(name))+'</div>').join('')+
- '<div id="impact"></div>','应用至 '+esc(c.name))+
- buttons(block('ruleTemplate','下载规则包模板','alt'),block('refs:0','基础规则库','alt')));
- sheet.querySelector('form').onchange=preview;preview();
- function preview(){
- const d=nextRules(),before=spells(c),after=spells(d),paused=before.filter(k=>!after.includes(k));
- const items=d.bag.filter(x=>!enabled(d,x.pack)).map(x=>x.name),jobs=d.careers.filter(q=>!jobOn(d,q.job)).map(q=>q.job);
- const effects=[...d.features.filter(x=>!featOn(d,x)),...d.careers.filter(q=>q.path&&!subPaths(d,q.job).includes(q.path)).map(q=>q.path),...(!raceOK(d)?[d.race]:[]),...items,...jobs,...paused.map(k=>spellDef(c,k).name)];
- const suspended=entireLibrary(d).flatMap(k=>sourcesFor(d,k)).filter(s=>s.why==='暂停'||!s.active&&s.id).length;
- $('#impact').innerHTML=panel(roll('生效法术',before.length+' → '+after.length)+roll('普通位上限',caps(d).join(' / ')||'无')+hint('暂停来源 '+suspended+' 项。'+(effects.length?'暂停 '+esc(effects.join('、'))+'。':'')+'保留记录与已用次数。'))
- }
-}
-function nextRules(){const d=clone(c);d.version=$('#year').selectedIndex?'2024':'2014';d.disabled=modulesOf(d).map(x=>x[0]).filter(id=>!getAll('modules').includes(id));reconcile(d,c);return d}
 function moduleSheet(i){
  const [id,name,desc]=modulesOf(c)[i],p=c.custom.find(x=>x.id===id);
+ if(sourceById[id])return openShelf(id);
  const parts=Object.entries(branches[id]||{}).map(([j,s])=>'<p><b>'+j+'</b>　'+s+'</p>').join('');
  show(name,hint(esc(desc)+' · '+(enabled(c,id)?'已启用':'当前暂停')+'<br>'+packInfo(id))+
  (p?buttons(block('exportPack:'+i,'导出规则包'))+hint(esc(p.features.map(x=>x.name).join('、')))+'<p>'+esc(p.spells.map(x=>x.name).join('、'))+'</p>':'')+
@@ -178,7 +166,7 @@ function loadRulePack(p){
  if(tab<0)return show('请先打开角色',hint('从所选角色的规则页导入。'));
  if(!validPack(p)||modulesOf(c).some(m=>m[1]===p.name))return show('规则包不可用',hint('请核对模板，或更换重复的包名。'));
  const d=clone(c),id='local'+(d.custom.length+1);d.custom.push({...p,id});
- let k=Math.max(999,...library(d));
+ let k=lastCustomId(d);
  for(const v of p.spells){if(entireLibrary(d).some(i=>spellDef(d,i).name===v.name&&spellDef(d,i).level===v.level))continue;
  d.book.edits[++k]={mode:'效果',formula:'',time:'动作',range:'自身',use:'辅助',pic:99,...v,group:''};d.book.tags[k]=p.name;d.origins[k]=id}
  if(!d.book.groups.includes(p.name))d.book.groups.push(p.name);
@@ -200,7 +188,7 @@ function extraForm(form,i){
  case 'restDice':case 'setDice':{
  const short=form==='restDice';let healed=0;
  for(const size of Object.keys(c.dice))if(short){const n=integer('spend'+size),h=integer('heal'+size);if(h>n*(Number(size)+mod(c,2))||h<n*Math.max(0,1+mod(c,2))){invalid('heal'+size,'请填写含体质加值的实际恢复量');return true}healed+=h}
- commit(short?'短休 · 恢复 '+Math.min(c.max-c.hp,healed)+' 点生命':'已调整生命骰',()=>{for(const s of Object.keys(c.dice))c.dice[s]=short?c.dice[s]-integer('spend'+s):integer('remain'+s);c.hd=Object.values(c.dice).reduce((n,x)=>n+x,0);if(short){finishShort(c);c.hp=Math.min(c.max,c.hp+healed)}});break}
+ commit(short?'短休 · 恢复 '+Math.min(hitLimit(c)-c.hp,healed)+' 点生命':'已调整生命骰',()=>{for(const s of Object.keys(c.dice))c.dice[s]=short?c.dice[s]-integer('spend'+s):integer('remain'+s);c.hd=Object.values(c.dice).reduce((n,x)=>n+x,0);if(short){finishShort(c);c.hp=Math.min(hitLimit(c),c.hp+healed)}});break}
  default:return false
  }
  return true

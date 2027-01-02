@@ -53,6 +53,18 @@ public final class Main extends Activity {
         @JavascriptInterface public void update(String action){
             runOnUiThread(()->{if(!isDestroyed())updater.handle(action);});
         }
+        @JavascriptInterface public void openRule(String url){
+            if(url==null || url.length()>4000 || !url.startsWith("https://5echm.kagangtuya.top/topics/"))return;
+            Uri target=Uri.parse(url);
+            if(!"5echm.kagangtuya.top".equals(target.getHost()) || target.getQuery()!=null ||
+                    target.getPath()==null || !target.getPath().startsWith("/topics/") ||
+                    target.getPathSegments().contains("..") || !target.getPath().endsWith(".htm"))return;
+            runOnUiThread(()->{
+                if(isDestroyed())return;
+                try{startActivity(new Intent(Intent.ACTION_VIEW,target).addCategory(Intent.CATEGORY_BROWSABLE));}
+                catch(Exception e){note("无法打开规则页，请检查浏览器");}
+            });
+        }
         @JavascriptInterface public void openCard(){
             runOnUiThread(()->{
                 try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),1);}

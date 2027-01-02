@@ -1,4 +1,4 @@
-param([switch]$Preview,[switch]$Inspect,[string]$Repository='', [string]$Notes='新版暗色角色册和法术书。背包可搜索并添加魔法物品，专长可按分类与书目选择。新增种族与职业选项，并可查看护甲等级的计算明细。')
+param([switch]$Preview,[switch]$Inspect,[string]$Repository='', [string]$Notes='加入被遗忘的国度两册（FR）与启封奥秘（AU），可按玩家简称检索。角色独立选择规则，新增背景、职业、子职、专长、法术与魔法物品。旧卡可在「本卡规则」中启用。')
 if($Repository -and $Repository -notmatch '^[A-Za-z0-9-]+/[A-Za-z0-9_-]+$'){throw 'Repository must be owner/name'}
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
@@ -31,6 +31,7 @@ if($Preview){
 node app/test.cjs
 node app/multi.test.cjs
 if(Test-Path app/field.test.cjs){node app/field.test.cjs}
+node app/atlas.test.cjs
 if($Preview){node build.mjs --android "$dir/assets" --preview}else{node build.mjs --android "$dir/assets"}
 node app/update.test.cjs
 New-Item -ItemType Directory -Force -Path "$dir/classes","$dir/assets" | Out-Null

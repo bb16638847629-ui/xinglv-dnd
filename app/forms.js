@@ -12,13 +12,13 @@ function item(i){
  const update=()=>{$('#suitLine').hidden=val('type')!=='装备';$('#weapons').style.display=val('type')==='武器'?'grid':'none';$('#artChooser').hidden=val('type')==='武器'};$('#type').onchange=update;update();
 }
 function editor(edit,job='法师'){
- editing=edit;draft=edit?clone(c):modernize(character('',job,1));const d=draft;
+ editing=edit;draft=edit?clone(c):newPermissions(modernize(character('',job,1)));const d=draft;
  if(!edit){d.guard='auto';d.careers[0].path='';d.path=false;d.race='人类'}
  const form='<form data-form="editor">'+field('角色名','name',d.name,'text','required maxlength="24" pattern=".*\\S.*" placeholder="为角色起名"')+
  '<div class="grid">'+(edit?'<div class="staticField">规则版本<b>'+versionLabel(d)+'</b></div><input id="version" type="hidden" value="'+d.version+'">':'<label>规则版本<select id="version"><option value="2024">5.2 · 2024</option><option value="2014">5.1 · 2014</option></select></label>')+
  select(edit?'总等级':'起始等级','level',Array.from({length:20},(_,i)=>i+1),d.level)+'</div>'+
  '<input type="hidden" id="job" value="'+esc(d.job)+'"><input type="hidden" id="race" value="'+esc(d.race)+'"><input type="hidden" id="path" value="'+esc(d.careers[0].path)+'">'+
- '<div id="draftPortrait"></div><div id="originChoice" class="choicesCard"></div>'+field('背景','background',d.background||'','text','list="bgList" placeholder="选择或填写背景" maxlength="36"')+'<datalist id="bgList"></datalist>'+
+ '<div id="draftPortrait"></div><div id="originChoice" class="choicesCard"></div>'+'<input type="hidden" id="background" value="'+esc(d.background||'')+'">'+
  section('基础数值')+'<div class="grid three">'+num('生命上限','max',d.max,1)+num('速度（尺）','speed',d.speed)+
  '<div class="staticField">护甲等级<b id="acNow"></b></div>'+abilities.map((x,i)=>num(x,'s'+i,d.stats[i],1,30)).join('')+'</div>'+
  section('专长',small('draftTalent','search','选择专长'))+'<div id="featFields" class="choicesCard"></div>'+
@@ -34,10 +34,13 @@ function editor(edit,job='法师'){
 }
 function refreshDraft(fieldName){
  const d=draft,j=val('job'),l=integer('level'),path=val('path'),version=val('version');
- if(d.version!==version)$('#speed').value=speedForVersion({...d,speed:integer('speed')},version);
+ if(d.version!==version){
+  $('#speed').value=speedForVersion({...d,speed:integer('speed')},version);
+  if(!editing&&!d.manualSources)d.disabled=version==='2024'?d.disabled.filter(k=>!quickPacks.includes(k)):unique([...d.disabled,...quickPacks])
+ }
  d.version=version;d.race=val('race');d.job=j;d.stats=abilities.map((_,i)=>integer('s'+i));d.level=l;
  d.careers[0].job=j;d.careers[0].path=path;d.path=!!path;
- if(!editing){d.careers[0].level=l;d.order=Array(l).fill(j);d.disabled=Object.entries(optionalJobs).filter(([job])=>job!==j).map(([,id])=>id)}
+ if(!editing){d.careers[0].level=l;d.order=Array(l).fill(j);if(fieldName==='job'&&optionalJobs[j])d.disabled=d.disabled.filter(k=>k!==optionalJobs[j])}
  if(!editing&&['job','level','s2'].includes(fieldName)){
  const die=profiles[j].die;
  $('#max').value=clamp(die+mod(d,2)*l+(l-1)*(1+die/2)+(ownsFeat(d,'健壮')?2*l:0),l,999)
@@ -47,19 +50,23 @@ function refreshDraft(fieldName){
  $('#acNow').textContent=defense(d).total;
  const req=pathLevel(d),pack=optionalJobs[j];
  $('#draftPortrait').innerHTML=btn('draftPortrait','<div class="portrait '+portrait(d)+'"></div><div class="grow">角色插画<small>'+esc(d.artIndex==null?'跟随职业':jobAlias(Object.keys(profiles)[d.artIndex]))+'</small></div>'+ico('chevron-right','arrow'),'portraitPicker');
- $('#originChoice').innerHTML=(editing?'<div class="pad"><b>'+esc(careerLabel(d))+'</b><div class="sub">等级与兼职在角色升级中调整</div></div>':row('draftJob','swords',jobAlias(j),'生命骰 d'+profile(d).die+(pack?' · 启用'+bookOf(d,pack):'')))+
- row('draftPath','git-branch',path?branchText(path,version):'选择子职',req+' 级生效'+(path&&!subPaths(d,j).includes(path)?' · 暂停':''))+
+ $('#originChoice').innerHTML=(editing?row('draftPacks','book-user','启用的规则',rulesHint(d)):'')+(editing?'<div class="pad"><b>'+esc(careerLabel(d))+'</b><div class="sub">等级与兼职在角色升级中调整</div></div>':row('draftJob','swords',jobAlias(j),'生命骰 d'+profile(d).die+(pack?' · '+bookOf(d,pack)+(jobOn(d,j)?'':' · 暂停'):'')))+
+ (!editing?row('draftPacks','book-user','启用的规则',rulesHint(d)):'')+
+ row('draftPath','git-branch',path?branchLabel(d,j,path):'选择子职',req+' 级生效'+(path&&!subPaths(d,j).includes(path)?' · 暂停':''))+
  row('draftRace','users-round',d.race,tagLine('种族',d.racePack?bookOf(d,d.racePack):''))+
+ row('draftBackground','book-open',d.background||'选择背景',originOf(d)?tagLine(labelOf(d,d.bgPage),originOf(d).feat,originOf(d).skills):'背景 · 可自定义')+
  (d.race==='高等精灵'?row('draftElf',canon(d,elfCantrip(d)).pic,canon(d,elfCantrip(d)).name,tagLine('精灵戏法',!checkPack(d,elfCantrip(d))?'来源已暂停':version==='2024'?'长休后可更换':'法师法表 · 智力')):'');
  const fixedStat=version==='2014'&&['卓尔精灵','提夫林'].includes(raceKey(d))||raceKey(d)==='阿斯莫'?5:version==='2014'&&['高等精灵','森林侏儒'].includes(d.race)?3:null;
  $('#raceStat').disabled=fixedStat!=null;
  if(fixedStat!=null)$('#raceStat').selectedIndex=fixedStat-3;
- $('#bgList').innerHTML=(d.version==='2024'?'侍僧 工匠 江湖骗子 罪犯 演艺人员 农夫 卫兵 向导 隐士 商人 贵族 贤者 水手 抄写员 士兵 流浪儿':'侍僧 骗子 罪犯 艺人 平民英雄 公会工匠 隐士 贵族 化外之民 贤者 水手 士兵 流浪儿').split(' ').map(n=>'<option value="'+n+'"></option>').join('');
- $('#featFields').innerHTML=pickedList(d,true)||row('draftTalent','plus','添加专长','按类别或规则书选择')
+
+ $('#featFields').innerHTML=originPanel(d)+(pickedList(d,true)||row('draftTalent','plus','添加专长','按类别或规则书选择'))
 }
 function editChoice(a,i){
  if(!a.startsWith('draft'))return false;
  refreshDraft();const d=draft;
+ if(a==='draftPacks')draftRules(d);
+ if(a==='draftBackground')pickBackground(d);
  if(a==='draftPortrait')pickRows({title:'选择角色插画',rows:portraitChooserRows(d.artIndex??Object.keys(profiles).indexOf(d.job)),placeholder:'搜索职业',footer:block('pickOther','跟随职业','alt'),choose:r=>{if(r)d.artIndex=r.artIndex;else delete d.artIndex;refreshDraft()}});
  if(a==='draftJob')pickJob(d.job,j=>{
  if(j===d.job)return;
@@ -105,14 +112,19 @@ sheet.addEventListener('submit',e=>{
  if(fieldSubmit(form,i)||extraForm(form,i))return;
  if(bookSubmit(form,i)||specialForm(form))return;
  if(form==='hp'){
- const old=c.hp,temp=c.temp,n=i===2?0:integer('amount');
- commit(()=>['受到 '+n+' 点伤害','治疗 '+n+' 点','调整生命'][i]+' · '+old+' → '+c.hp+(temp!==c.temp?'，临时 '+temp+' → '+c.temp:'')+(i===0&&c.conditions.includes('专注')?' · 体质豁免 DC '+Math.min(c.version==='2024'?30:999,Math.max(10,Math.floor(n/2)))+' 维持专注'+(ownsFeat(c,'战地施法者')?'（优势）':''):''),()=>{
- if(i===0)damage(c,n);else if(i===1)c.hp=Math.min(c.max,c.hp+n);else{c.hp=integer('hpNow');c.temp=integer('temp')}
+ let consequence='';const old=c.hp,temp=c.temp,absorb=i===0&&$('#absorb')?integer('absorb'):0,n=i===2?0:Math.max(0,integer('amount')-absorb);
+ commit(()=>['受到 '+n+' 点伤害','治疗 '+n+' 点','调整生命'][i]+(absorb?' · 吸收 '+absorb:'')+' · '+old+' → '+c.hp+(temp!==c.temp?'，临时 '+temp+' → '+c.temp:'')+(i===0?concentrationNote(c,n):'')+consequence,()=>{
+ if(i===0)damage(c,n);else if(i===1)c.hp=Math.min(hitLimit(c),c.hp+n);else{c.hp=integer('hpNow');c.temp=integer('temp')}
+ consequence=zeroHealth(c,old,i===0?Math.max(0,n-temp):0,$('#criticalHit')?.checked)
  });
  }else if(form==='status'){
  const cond=[...new Set([...getAll('cond'),val('custom')].filter(Boolean))];
  if(cond.includes('法师护甲')&&worn(c,'armor')){invalid('custom','请先卸下护甲，再启用法师护甲');return}
- commit('状态 · '+(cond.join('、')||'无'),()=>{c.conditions=cond;if(!cond.includes('专注'))clearFocus(c)});
+ commit(()=> '状态 · '+(c.conditions.map(x=>x==='力竭'?x+' '+exhaustion(c)+' 级':x).join('、')||'无'),()=>{
+  c.conditions=cond;if(cond.includes('力竭'))c.exhaustion=integer('exhaustion');else delete c.exhaustion;
+  if(!cond.includes('专注')||incapacitated(c))clearFocus(c);
+  if(incapacitated(c))c.conditions=c.conditions.filter(t=>t!=='剑歌')
+ });
  }else if(form==='fav')commit('常用动作已更新',()=>c.fav=unique([...c.fav.filter(k=>!available(c).includes(k)),...getAll('fav').map(Number)]));
 
 
@@ -120,7 +132,7 @@ sheet.addEventListener('submit',e=>{
 
  else if(form==='potion'){
  const heal=integer('heal'),old=c.hp;
- commit(()=> '饮用药水 · 恢复 '+(c.hp-old)+' 点生命',()=>{c.hp=Math.min(c.max,c.hp+heal);c.bag[i].count--});
+ commit(()=> '饮用药水 · 恢复 '+(c.hp-old)+' 点生命',()=>{c.hp=Math.min(hitLimit(c),c.hp+heal);c.bag[i].count--});
  }else if(form==='item'){
  const type=val('type'),original=c.bag[i],count=integer('count'),same=type===original?.type;
  const pic=type==='武器'?weaponTypes.find(k=>catalog[k][0]===val('weapon')):Number(getAll('pic')[0]||11);
@@ -132,7 +144,7 @@ sheet.addEventListener('submit',e=>{
   refreshDraft();
   const d=editing?draft:character(val('name'),val('job'),integer('level'));
   for(const k of ['version','name','race','background','notes'])d[k]=val(k);
-   Object.assign(d,{artIndex:draft.artIndex,elfCantrip:draft.elfCantrip,racePack:draft.racePack||'',guard:draft.guard,ac:draft.ac,max:draft.max,speed:draft.speed,stats:draft.stats,features:draft.features,featPacks:draft.featPacks,spellBonus:integer('extra'),featAbility:$('#featAbility').selectedIndex,raceStat:$('#raceStat').selectedIndex+3,path:!!val('path')});
+   Object.assign(d,{disabled:draft.disabled,atlasVersion:1,bgPage:draft.bgPage||0,artIndex:draft.artIndex,elfCantrip:draft.elfCantrip,racePack:draft.racePack||'',guard:draft.guard,ac:draft.ac,max:draft.max,speed:draft.speed,stats:draft.stats,features:draft.features,featPacks:draft.featPacks,spellBonus:integer('extra'),featAbility:$('#featAbility').selectedIndex,raceStat:$('#raceStat').selectedIndex+3,path:!!val('path')});
   if(!editing){d.hp=d.max;d.slots=[...caps(d)];delete d.book;initBook(d);d.fav=[...spells(d).slice(0,2),profile(d).weapon];ensureFields(d);const before=clone(d);d.careers[0].path=val('path');reconcile(d,before);add(d);return}
   d.hp=Math.min(d.max,d.hp);d.careers[0].path=val('path');reconcile(d,c);
 
@@ -145,9 +157,9 @@ function invalid(id,msg){const el=$('#'+id);el.setCustomValidity(msg);el.reportV
 function valid(d){
  const str=(v,m=500)=>typeof v==='string'&&v.length<=m, int=(v,max=999,min=0)=>Number.isInteger(v)&&v>=min&&v<=max;
  const arr=(v,fn)=>Array.isArray(v)&&v.every(fn);
- return d&&validModern(d)&&(d.focusName===undefined||str(d.focusName,36))&&(d.focusId===undefined||(int(d.focusId,440)||!!canon(d,d.focusId)))&&str(d.name,24)&&d.name.trim()&&str(d.race,16)&&d.race.trim()&&['2014','2024'].includes(d.version)&&Object.keys(profiles).includes(d.job)&&int(d.level,20,1)&&int(d.spellBonus,10,-10)&&typeof d.path==='boolean'&&d.spent&&typeof d.spent==='object'&&!Array.isArray(d.spent)&&Object.values(d.spent).every(x=>int(x))&&int(d.max,999,1)&&int(d.hp,d.max)&&int(d.temp)&&int(d.ac,50,1)&&int(d.speed)&&int(d.hd,d.level)&&arr(d.stats,n=>int(n,30,1))&&d.stats.length===6&&
+ return d&&validModern(d)&&(d.focusName===undefined||str(d.focusName,100))&&(d.focusId===undefined||(int(d.focusId,440)||!!canon(d,d.focusId)))&&str(d.name,24)&&d.name.trim()&&str(d.race,48)&&d.race.trim()&&['2014','2024'].includes(d.version)&&Object.keys(profiles).includes(d.job)&&int(d.level,20,1)&&int(d.spellBonus,10,-10)&&typeof d.path==='boolean'&&d.spent&&typeof d.spent==='object'&&!Array.isArray(d.spent)&&Object.values(d.spent).every(x=>int(x))&&int(d.max,999,1)&&int(d.hp,d.max)&&int(d.temp)&&int(d.ac,50,1)&&int(d.speed)&&int(d.hd,d.level)&&arr(d.stats,n=>int(n,30,1))&&d.stats.length===6&&
  arr(d.slots,(n,i)=>int(n,caps(d)[i]))&&d.slots.length===caps(d).length&&arr(d.features,x=>Object.keys(feats).includes(x)||[2014,2024].some(y=>data[y].refs.some(r=>r.group==='专长'&&r.name===x)))&&str(d.notes,2000)&&typeof d.free==='boolean'&&arr(d.conditions,x=>str(x,12))&&validBook(d)&&arr(d.fav,x=>Number.isSafeInteger(x)&&(!!catalog[x]||!!d.book.edits[x]))&&
- arr(d.bag,i=>i&&str(i.name,40)&&types.includes(i.type)&&(int(i.pic,31)||int(i.pic,815,800)||weaponTypes.includes(i.pic))&&int(i.count)&&str(i.note)&&(i.equipped===undefined||typeof i.equipped==='boolean')&&(i.bonus===undefined||int(i.bonus,10))&&(i.type!=='武器'||weaponTypes.includes(i.pic)))&&arr(d.logs,l=>l&&str(l.time)&&str(l.text,5000));
+ arr(d.bag,i=>i&&str(i.name,100)&&types.includes(i.type)&&(int(i.pic,31)||int(i.pic,815,800)||weaponTypes.includes(i.pic))&&int(i.count)&&str(i.note)&&(i.equipped===undefined||typeof i.equipped==='boolean')&&(i.bonus===undefined||int(i.bonus,10))&&(i.type!=='武器'||weaponTypes.includes(i.pic)))&&arr(d.logs,l=>l&&str(l.time)&&str(l.text,5000));
 }
 function importCard(raw){
  try{const obj=JSON.parse(raw.replace(/^\uFEFF/,''));if(obj.format==='xinglv-rules-1'){loadRulePack(obj);return}if(obj.format==='xinglv-pack-1'){importSpells(obj);return}if(obj.format!=='xinglv-1'||!valid(ensureFields(obj.character)))throw Error();add(obj.character);notify('已导入 '+c.name)}
@@ -164,7 +176,7 @@ sheet.addEventListener('click',e=>{if(e.target===sheet&&e.clientY<sheet.getBound
 document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-act]');if(!el)return;
  const [a,arg,sub]=el.dataset.act.split(':'),i=Number(arg),j=Number(sub),x=c.bag[i];
- if(editChoice(a,i)||fieldClick(a,i,j)||extraClick(a,i,j))return;
+ if(shelfClick(a,i,j,el)||editChoice(a,i)||fieldClick(a,i,j)||extraClick(a,i,j))return;
  if(a==='updates'){openUpdates();return}
  if(a==='updateAction'){Travel.update(arg==='bind'?'bind:'+val('updateRepo'):arg);return}
  if(referenceClick(a,i)||bookClick(a,i))return;
@@ -178,7 +190,7 @@ document.addEventListener('click',e=>{
 
 
  case 'power':power(i);break;
- case 'usePower':{const r=resources(c)[i],cost=$('#cost')?integer('cost'):1;if(!Number.isInteger(cost)||cost<1||cost>r.left){$('#cost')?.reportValidity();break}commit('使用'+r.name+' × '+cost,()=>{if(r.max!==Infinity)c.spent[r.id]=(c.spent[r.id]||0)+cost;if(r.id==='song'&&!c.conditions.includes('剑歌'))c.conditions.push('剑歌');if(r.id==='cunning'){const m=pactPool(c).max;c.pactLeft=Math.min(m,c.pactLeft+Math.ceil(m/2))}});break}
+ case 'usePower':{const r=resources(c)[i],cost=$('#cost')?integer('cost'):1;if(!Number.isInteger(cost)||cost<1||cost>r.left){$('#cost')?.reportValidity();break}commit('使用'+r.name+' × '+cost,()=>{if(r.max!==Infinity)c.spent[r.id]=(c.spent[r.id]||0)+cost;if(['song','songFR'].includes(r.id)&&!c.conditions.includes('剑歌'))c.conditions.push('剑歌');if(r.id==='cunning'){const m=pactPool(c).max;c.pactLeft=Math.min(m,c.pactLeft+Math.ceil(m/2))}});break}
  case 'restorePower':{const r=resources(c)[i];commit('补回'+r.name,()=>c.spent[r.id]=Math.max(0,c.spent[r.id]-1));break}
  case 'edit':editor(true);break;
  case 'switch':switchTo(i);break;
@@ -196,7 +208,7 @@ document.addEventListener('click',e=>{
  case 'rest':rest();break;
 
  case 'noDice':commit('短休 · 未使用生命骰',()=>finishShort(c));break;
- case 'long':show('长休',c.hp===0?hint('至少需要 1 点生命值才能开始长休。'):hint('恢复全部生命与法术位，清除临时生命、法师护甲、祝福术和专注。其他状态请按团内情况调整。')+buttons(block('rested','完成长休')));break;
+ case 'long':show('长休',c.hp===0?hint('至少需要 1 点生命值才能开始长休。'):hint('恢复全部生命与法术位，清除临时生命、法师护甲、祝福术和专注。其他状态请按团内情况调整。')+(exhaustion(c)?hint('长休满足休息及饮食条件后，力竭降低 1 级。'):'')+buttons(block('rested','完成长休')));break;
  case 'rested':commit('长休完成 · 生命和法术位已恢复',()=>longRest(c),'long');break;
  case 'stat':if(i===0)armorSheet();else show(i===1?'先攻检定':'移动速度',panel(i===1?roll('投骰','1d20 '+signed(init(c))):roll('移动速度',raceSpeed(c)+' 尺'))+hint(i===1?'包含敏捷调整值及适用的熟练加值。':'特殊地形与状态影响请现场判断。')+buttons(block('edit','编辑角色','alt')));break;
 
@@ -204,7 +216,7 @@ document.addEventListener('click',e=>{
  case 'ring':action(i,j);break;
  case 'hands':action(i,-1,!!j);break;
  case 'pin':commit(c.fav.includes(i)?'已移出常用动作':'已加入常用动作',()=>c.fav=c.fav.includes(i)?c.fav.filter(k=>k!==i):c.fav.concat(i));break;
- case 'cast':commit(guide(c,i).name+' · 攻击',()=>{},'weapon');break;
+ case 'cast':recordAttack(i);break;
 
 
  case 'item':if(i>=0)itemOverview(i);else item(i);break;

@@ -71,13 +71,13 @@ function actionEntry(k){
 }
 function home(){
  const list=c.fav.filter(k=>available(c).includes(k)),slots=caps(c).length||pactPool(c).max;
- const status=c.conditions.map(x=>btn(x==='护盾术'?'shieldEnd':x==='专注'?'focusEnd':'status',esc(x==='专注'&&c.focusName?'专注 · '+c.focusName:x)+(x==='护盾术'||x==='专注'?ico('x'):''),'stateTag')).join('');
+ const status=c.conditions.map(x=>btn(x==='护盾术'?'shieldEnd':x==='专注'?'focusEnd':'status',esc(x==='专注'&&c.focusName?'专注 · '+c.focusName:x==='力竭'?'力竭 '+exhaustion(c)+' 级':x)+(x==='护盾术'||x==='专注'?ico('x'):''),'stateTag')).join('');
  const stat=(a,i,v,t)=>btn(a,'<div class="center">'+ico(i)+'<b>'+v+'</b></div><small>'+t+'</small>');
  return '<div class="playTop">'+passport(c)+'<div class="plateTint"></div><div class="between homeBar">'+small('go:-1','chevron-left','角色册')+'<div class="flex">'+ib('menu','ellipsis-vertical','角色档案')+'</div></div>'+
  '<div class="identity"><div class="grow">'+btn('edit','<span class="shorten">'+esc(c.name)+'</span>'+ico('pencil'),'heroName')+'<div>'+esc(tagLine(c.race,shortSources(c)))+'</div>'+'<div class="heroLine">'+btn('ruleSet',versionLabel(c)+ico('chevron-down'),'yearSwitch','切换本卡规则')+(c.level<20?small('upgrade','arrow-up-right','升级'):'')+'</div></div></div></div>'+
- '<div class="wrap play"><div class="card vital"><div class="between">'+btn('hp:2',ico('heart','heart')+'<strong>'+c.hp+'</strong><span class="total">/ '+c.max+'</span>'+(c.temp?'<span class="temp">+'+c.temp+'</span>':''),'hp','调整生命与临时生命')+
+ '<div class="wrap play"><div class="card vital"><div class="between">'+btn('hp:2',ico('heart','heart')+'<strong>'+c.hp+'</strong><span class="total">/ '+hitLimit(c)+'</span>'+(c.temp?'<span class="temp">+'+c.temp+'</span>':''),'hp','调整生命与临时生命')+
  '<div class="flex">'+ib('hp:0','minus','受到伤害','step neg')+ib('hp:1','plus','恢复生命','step')+'</div></div>'+
- btn('hp:2','<div style="width:'+c.hp/c.max*100+'%"></div>','track','编辑生命值')+
+ btn('hp:2','<div style="width:'+c.hp/hitLimit(c)*100+'%"></div>','track','编辑生命值')+deathLine(c)+
  '<div class="stats combat">'+stat('stat:0','shield',ac(c),'护甲等级')+stat('stat:1','zap',signed(init(c)),'先攻')+stat('stat:2','footprints',raceSpeed(c),'速度（尺）')+stat('dice','dices',c.hd+'/'+c.level,'生命骰')+'</div>'+
  '<div class="undertone">'+btn('skill:12',ico('eye')+'被动察觉 <b>'+(10+skillValue(c,12).total+(c.version==='2014'&&ownsFeat(c,'观察力')?5:0))+'</b>')+btn('inspire',ico('star')+(c.version==='2014'?'激励':'英雄激励')+(c.inspired?' · 有':' · 无'),c.inspired?'lit':'')+'</div></div>'+
  '<div class="conditionLine">'+small('status','plus','状态')+status+'</div>'+
@@ -114,9 +114,9 @@ function tabs(arr){return '<div class="tabrow">'+arr.map((t,i)=>choice('filter:'
 function sheetPage(){
  const main=section('属性检定','<span class="caption">熟练加值 '+signed(prof(c))+'</span>')+
  '<div class="coreStats">'+abilities.map((x,i)=>btn('check:'+i,'<span>'+x+' '+c.stats[i]+'</span><strong>'+signed(mod(c,i))+'</strong><small>豁免 '+signed(mod(c,i)+((c.training.saves||profile(c).saves).includes(i)?prof(c):0)+equipmentBonus(c,'saveBonus')+auraBonus(c))+'</small>','','检定'+x)).join('')+'</div>'+trainingPanel();
- const file=section('职业与规则')+card(row('ruleSet','book-user',versionLabel(c),'切换版本、扩展与自定义规则')+
- c.careers.map((q,i)=>row('branch:'+i,'swords',jobAlias(q.job)+' '+q.level+' 级',branchText(q.path,c.version)||'选择子职')).join('')+
- (c.level<20?row('upgrade','arrow-up-right','升级或添加兼职','总等级 '+c.level+' → '+(c.level+1)):'')+row('refs:0','book-open','规则库'))+section('角色档案')+card(row('export','download','导出当前角色')+row('import','upload','导入角色卡或规则包')+row('pack','book-open','导入法术扩展包')+row('template','scroll','下载角色卡模板'));
+ const file=section('职业与规则')+card(row('ruleSet','book-user',versionLabel(c),rulesHint(c))+
+ c.careers.map((q,i)=>row('branch:'+i,'swords',jobAlias(q.job)+' '+q.level+' 级',branchLabel(c,q.job,q.path)||'选择子职')).join('')+
+ (c.level<20?row('upgrade','arrow-up-right','升级或添加兼职','总等级 '+c.level+' → '+(c.level+1)):'')+row('atlas','book-open','规则库','按书名或简称搜索'))+section('角色档案')+card(row('export','download','导出当前角色')+row('import','upload','导入角色卡或规则包')+row('pack','book-open','导入法术扩展包')+row('template','scroll','下载角色卡模板'));
  return header('角色',ib('edit','pencil','编辑角色'))+tabsBar('profileTab',profileTab,['属性与技能','特性与专长','档案与规则'])+'<div class="wrap">'+[main,abilityPanel(),file][profileTab]+'</div>'
 }
 
@@ -152,27 +152,28 @@ function action(k,ring,two=false){
  const opt=base>0?section('使用资源')+'<div class="options stretch levels">'+levels.map(i=>choice('ring:'+k+':'+i,i?rings[i]+' · 余 '+c.slots[i-1]:free.name+(free.ritual?'':' · 余 '+free.left),ring===i)).join('')+'</div>':
  arm(c,k)?.two?'<div class="options stretch">'+choice('hands:'+k+':0','单手',!two)+choice('hands:'+k+':1','双手',two)+'</div>':'';
  const label=base<0?'记录攻击':base===0?'记录施放 · 不耗法术位':!left?'当前资源已用完':ring===0?'施放 · '+free.name:'确认施放 · 消耗 1 个'+rings[ring]+'位';
- show(g.name,hint(esc([base<0?g.kind:rings[base]+' · '+spellDef(c,k).school+'系',g.time,g.range].join('　·　')))+(g.description?'<p class="spelltext">'+esc(g.description)+'</p>':'')+opt+panel(g.rows.map(([x,y])=>roll(esc(x),esc(y))).join('')+(g.source?'<p class="caption">'+g.source+'</p>':''))+hint(esc(g.tip))+spellSource(k)+
+ show(g.name,hint(esc([base<0?g.kind:rings[base]+' · '+spellDef(c,k).school+'系',g.time,g.range].join('　·　')))+(g.description?'<p class="spelltext">'+esc(g.description)+'</p>':'')+opt+shotTools(k)+'<div id="weaponRolls">'+panel(g.rows.map(([x,y])=>roll(esc(x),esc(y))).join('')+(g.source?'<p class="caption">'+g.source+'</p>':''))+'</div>'+hint(esc(g.tip))+spellSource(k)+
  (canon(c,k)?.focus?'<label class="flex"><input id="maintain" type="checkbox" checked>'+(c.conditions.includes('专注')?'结束原专注，改为专注此法术':'施放后标记专注')+'</label>':'')+ (k===19?'<label class="flex"><input id="selfArmor" type="checkbox" checked>对自己施放，标记法师护甲</label>':'')+
  (g.links.length?'<div class="effects"><b>'+ico('sparkles')+' 生效特性</b>'+g.links.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>':'')+
  (['中毒','倒地','目盲','束缚'].some(s=>c.conditions.includes(s))&&g.rows[0][0].includes('攻击')?panel('当前状态会使攻击检定具有劣势。若无优势抵消，投两次 d20 取较低值。'):'')+
- buttons(block('cast:'+k+':'+ring,label,'',!left))+buttons(small('pin:'+k,'star',c.fav.includes(k)?'从常用动作移除':'加入常用动作'),base>=0?small('spellEdit:'+k,'pencil','编辑法术'):''),g.pic??k);
+ buttons(block('cast:'+k+':'+ring,label,'',!left))+buttons(small('pin:'+k,'star',c.fav.includes(k)?'从常用动作移除':'加入常用动作'),base>=0?small('spellEdit:'+k,'pencil','编辑法术'):''),g.pic??k);bindShots();
 }
 function hp(mode=0,n=1){
  const title=['受到伤害','恢复生命','调整生命值'][mode];
- const fields=mode===2?num('当前生命','hpNow',c.hp,0,c.max)+num('临时生命','temp',c.temp):'<div class="between">'+ib('amount:-1','minus','减一','step neg')+'<div class="grow">'+num('点数','amount',n,1,999)+'</div>'+ib('amount:1','plus','加一','step')+'</div><div class="options stretch">'+[1,5,10,15].map(x=>choice('quick:'+x,x,false)).join('')+'</div>';
- show(title,hint('当前 '+c.hp+' / '+c.max+'　·　临时生命 '+c.temp)+'<form data-form="hp:'+mode+'">'+fields+(mode===0&&c.temp?hint('先扣临时生命。'):'')+buttons('<button class="btn">'+title+'</button>')+'</form>');
+ const fields=mode===2?num('当前生命','hpNow',c.hp,0,hitLimit(c))+num('临时生命','temp',c.temp):'<div class="between">'+ib('amount:-1','minus','减一','step neg')+'<div class="grow">'+num('点数','amount',n,1,999)+'</div>'+ib('amount:1','plus','加一','step')+'</div><div class="options stretch">'+[1,5,10,15].map(x=>choice('quick:'+x,x,false)).join('')+'</div>';
+ show(title,hint('当前 '+c.hp+' / '+hitLimit(c)+'　·　临时生命 '+c.temp)+'<form data-form="hp:'+mode+'">'+fields+(mode===0&&ownsFeat(c,'咒火火花')&&!c.conditions.some(n=>['失能','昏迷','麻痹','震慑','石化'].includes(n))?num('魔法吸收 · 非魔法填 0，每回合一次减 1d4','absorb',0,0,4):'')+(mode===0&&!c.hp?'<label class="choice"><input type="checkbox" id="criticalHit">重击 · 两次死亡豁免失败</label>':'')+(mode===0&&c.temp?hint('先扣临时生命。'):'')+buttons('<button class="btn">'+title+'</button>')+'</form>');
 }
 function status(){
- const arr=['法师护甲','护盾术','加速术','虔诚护盾',...(activeCareer(c,'法师')==='剑咏者'?['剑歌']:[]),'祝福术','专注',...edition(c).refs.filter(x=>x.group==='状态').map(x=>x.name)];
- show('角色状态','<form data-form="status"><div class="options">'+[...new Set(arr.concat(c.conditions))].map((x,i)=>'<label class="choice"><input type="checkbox" name="cond" value="'+esc(x)+'" '+(c.conditions.includes(x)?'checked':'')+'>'+esc(x)+'</label>').join('')+'</div>'+field('添加自定义状态','custom','','text','maxlength="12"')+hint('法师护甲按 13 + 敏捷调整值计算，仅适用于未穿甲时。祝福术会给攻击与豁免加 1d4。')+buttons('<button class="btn">保存状态</button>')+'</form>');
+ const arr=['法师护甲','护盾术','加速术','虔诚护盾',...(activeCareer(c,'法师')==='剑咏者'||pathIs(c,4999)?['剑歌']:[]),'祝福术','专注',...edition(c).refs.filter(x=>x.group==='状态').map(x=>x.name)];
+ show('角色状态','<form data-form="status"><div class="options">'+[...new Set(arr.concat(c.conditions))].map((x,i)=>'<label class="choice"><input type="checkbox" name="cond" value="'+esc(x)+'" '+(c.conditions.includes(x)?'checked':'')+'>'+esc(x)+'</label>').join('')+'</div>'+field('添加自定义状态','custom','','text','maxlength="12"')+'<div id="exhaustChoice" hidden>'+select('力竭等级','exhaustion',[1,2,3,4,5,6],exhaustion(c)||1)+'</div><div id="stateInfo"></div><div class="stickySubmit">'+submitBtn('保存状态')+'</div></form>');
+ sheet.querySelector('form').onchange=statusHints;statusHints();
 }
 function fav(){
  const arr=[...new Set(c.fav.concat(available(c)))].filter(k=>available(c).includes(k));
  show('常用动作','<form data-form="fav">'+card(arr.map(k=>'<label class="entry" style="margin:0">'+tile(spellDef(c,k).pic)+'<b class="grow">'+esc(guide(c,k).name)+'</b><input type="checkbox" name="fav" value="'+k+'" '+(c.fav.includes(k)?'checked':'')+'></label>').join('')||empty('装备武器后可添加到这里'))+buttons('<button class="btn">保存常用动作</button>')+'</form>');
 }
 function rest(){
- show('休息',panel(roll('生命值',c.hp+' / '+c.max)+roll('生命骰',c.hd+' / '+c.level))+card(row('short','coffee','短休','消耗生命骰，按实体骰结果恢复生命')+(jobLevel(c,'法师')?row('power:'+resources(c).findIndex(x=>x.id==='arcane'),'sparkles','奥术回想','短休后选择要恢复的法术位'):'')+row('long','moon-star','长休','恢复全部生命与法术位，恢复'+(c.version==='2014'?'至多 '+Math.max(1,Math.floor(c.level/2))+' 枚':'全部')+'生命骰')));
+ show('休息',panel(roll('生命值',c.hp+' / '+hitLimit(c))+roll('生命骰',c.hd+' / '+c.level))+card(row('short','coffee','短休','消耗生命骰，按实体骰结果恢复生命')+(jobLevel(c,'法师')?row('power:'+resources(c).findIndex(x=>x.id==='arcane'),'sparkles','奥术回想','短休后选择要恢复的法术位'):'')+row('long','moon-star','长休','恢复全部生命与法术位，恢复'+(c.version==='2014'?'至多 '+Math.max(1,Math.floor(c.level/2))+' 枚':'全部')+'生命骰')));
 }
 
 

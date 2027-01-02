@@ -64,7 +64,7 @@ The optional supplements in the character builder are compatibility references w
 
 ## 规则索引、字形与插画
 
-中文名称、版本归属、专长分类，以及物品稀有度和同调标记的核对参考了 [5E 不全书](https://5echm.kagangtuya.top/webhelpcontents.htm)。应用使用自己的中文速查摘要。未随包分发该站完整规则书或网站资源。第三方职业、试玩职业和扩展选项请按所用版本与主持人约定核对。
+[5E 不全书](https://5echm.kagangtuya.top/webhelpcontents.htm) 用于核对目录、译名、出版来源、版本、条目分类和游戏数值。感谢原作者、译者与整理者。行旅提供用于查找名称、角色选择和判定的索引与短注，外部链接指向相应章节。未随安装包分发该站整本书、插画、地图或网页。英文缩写包含玩家习惯用法与检索别名。官方出版内容、试玩材料和第三方作品的权利归各自权利人，前述 SRD 与 Black Flag 的开放许可仅适用于各自授权的内容。
 
 界面标题使用 [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto+Serif+SC) 的离线字形子集，采用 SIL Open Font License 1.1。构建时将版权及许可文本嵌入应用，源码中的许可文件为 `vendor/serif/OFL.txt`。
 

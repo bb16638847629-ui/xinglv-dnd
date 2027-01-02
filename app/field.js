@@ -57,17 +57,18 @@ for(const [pack,group] of Object.entries(extraFeats))for(const [key,note] of Obj
  feats[key]=note;allTalents.push({key,name:key,pack,note,book:modulesBase.find(m=>m[0]===pack)[1],type:pack==='xge'?'种族':'扩展',need:({精灵之准:'精灵或半精灵',矮人坚韧:'矮人',炼狱体质:'提夫林',龙翼恐惧:'龙裔'})[key]||''})
 }
 const featOptions=d=>allTalents.filter(f=>(!f.version||f.version===d.version)&&enabled(d,f.pack));
-const ownsFeat=(d,key)=>d.features.includes(key)&&talentEnabled(d,key);
+const ownsFeat=(d,key)=>d.features.includes(key)&&talentEnabled(d,key)||backgroundFeat(d)?.key===key;
 function talentEnabled(d,k){
- const pack=d.featPacks?.[k];if(pack==='core')return !!allTalents.find(f=>f.key===k&&f.version===d.version);if(pack)return enabled(d,pack);
- const source=Object.keys(extraFeats).find(id=>Object.hasOwn(extraFeats[id],k));
+ if(!d.features.includes(k)&&backgroundFeat(d)?.key===k)return true;
+ const pack=d.featPacks?.[k];if(pack==='core')return !!featIndex.get(k)?.some(f=>f.version===d.version);if(pack)return enabled(d,pack);
+ const source=Object.keys(extraFeats).find(id=>Object.hasOwn(extraFeats[id],k))||talentRecord(d,k).pack;
  return !source||enabled(d,source)
 }
 function talentRecord(d,k){
- const list=allTalents.filter(f=>f.key===k);
+ const list=featIndex.get(k)||[];
  return list.find(f=>(d.featPacks?.[k]&&d.featPacks[k]!=='core'?f.pack===d.featPacks[k]:f.version===d.version))||list[0]||{name:k,note:feats[k]||'请查阅本卡记录。'}
 }
-const activeCareer=(d,j)=>d.careers.find(q=>q.job===j&&q.level>=pathLevel({...d,job:j})&&jobOn(d,j)&&subPaths(d,j).includes(q.path))?.path;
+const activeCareer=(d,j)=>pathChosen(d,j)?.path;
 function trainedIn(d,armor){
  const base=d.careers.some((q,i)=>jobOn(d,q.job)&&proficiency(d,i).includes(armor));
  if(base||d.training.armor?.includes(armor))return true;
@@ -77,10 +78,13 @@ function trainedIn(d,armor){
  return ownsFeat(d,armor+'运用')
 }
 function needTalent(d,t){
- const s=t.need||'',bad=[],level=Number(s.match(/等级(\d+)/)?.[1]);
+ const s=t.need||'',bad=[],level=Number(s.match(/等级\s*(\d+)/)?.[1]||s.match(/(\d+)\s*级/)?.[1]);
  if(d.level<level)bad.push(level+' 级');
  const stat=abilities.filter(a=>s.includes(a));if(stat.length&&s.includes('13')&&stat.every(a=>d.stats[abilities.indexOf(a)]<13))bad.push(stat.join('或')+' 13');
- if(/施法|施展/.test(s)&&!jobsOf(d).some(x=>profile(x).magic!=null&&caps(x).length)&&!(d.version==='2014'&&(innate(d).length||d.sources.length)))bad.push('施法能力');
+ const pre=allTalents.filter(x=>x.key!==t.key&&x.name&&s.includes(x.name+'专长'));
+ const met=pre.some(x=>ownsFeat(d,x.key));
+ if(pre.length&&!met&&!s.includes('或'))bad.push(pre[0].name+'专长');
+ if(!met&&/施法|施展/.test(s)&&!jobsOf(d).some(x=>profile(x).magic!=null&&caps(x).length)&&!(d.version==='2014'&&(innate(d).length||d.sources.length)))bad.push('施法能力');
  if(s.includes('战斗风格')&&!(jobLevel(d,'战士')||jobLevel(d,'血猎手')||jobLevel(d,'游侠')>=2||jobLevel(d,'圣武士')>=2))bad.push('战斗风格特性');
  for(const type of ['轻甲','中甲','重甲','盾牌'])if(s.includes(type)&&!trainedIn(d,type))bad.push(type+'受训');
  if(t.type==='种族'&&s&&!s.split('或').some(r=>d.race.includes(r)))bad.push(s);
@@ -90,7 +94,7 @@ function needTalent(d,t){
 const originDetails={
  人类:'灵活多才，可选择额外技能。',矮人:'黑暗视觉、毒素抗性与坚韧。',精灵:'黑暗视觉、妖精血统与出神。',高等精灵:'黑暗视觉、妖精血统与精灵魔法。',木精灵:'黑暗视觉、妖精血统与林地步法。',卓尔精灵:'长距离黑暗视觉与卓尔魔法。',侏儒:'黑暗视觉与侏儒狡黠。',半身人:'幸运、勇敢与灵巧移动。',龙裔:'选择龙族血统以决定吐息和抗性。',提夫林:'黑暗视觉与异界血统。',兽人:'黑暗视觉、肾上腺素与顽强。',阿斯莫:'黑暗视觉、光耀及黯蚀抗性、治愈之手。',歌利亚:'强健体格与巨人血统。',半精灵:'黑暗视觉、妖精血统与多才多艺。',半兽人:'黑暗视觉、凶蛮攻击和顽强。',地精:'灵巧逃脱与小个子怒火。',大地精:'妖精馈赠与幸运天赋。',熊地精:'长肢、潜行与突袭。',狗头人:'龙族传承与战吼。',鸟人:'飞行与利爪，穿甲时留意限制。',半人马:'冲锋与马蹄攻击。',象龟人:'天然护甲 17，可持盾，不能穿甲。',猫人:'猫之敏捷、攀爬与利爪。',费尔博格:'隐蔽步伐与自然魔法。',鸦人:'拟声和技能回忆。',蜥蜴人:'天然护甲 13 + 敏捷，水陆两栖。',海精灵:'游泳、水下呼吸与寒冷抗性。',莎达凯:'黯蚀抗性与瞬移。',艾拉德林:'季节变化与妖精步。',吉斯洋基人:'星界知识与灵能。',吉斯泽莱人:'心灵防御与护盾魔法。',深侏儒:'黑暗视觉与石间隐匿。',灰矮人:'黑暗视觉与矮人魔法。',牛头人:'角击、冲锋和推撞。',奥克:'黑暗视觉与顽强。',蛇人:'毒素抗性和魔法抗性。',半羊人:'魔法抗性与跳跃。',仙灵:'飞行与仙灵魔法。',兔人:'先攻加熟练加值，可跳离敌人。',风元素裔:'闪电抗性与风系魔法。',土元素裔:'在地面移动时忽略部分困难地形。',火元素裔:'火焰抗性、黑暗视觉与火焰魔法。',水元素裔:'两栖、游泳与强酸抗性。',特里同:'水下呼吸、游泳和寒冷抗性。',战铸:'整合防护使 AC +1，免疫疾病。',变形怪:'改变外貌和声音。',移形者:'短时间移形并获得临时生命。',卡拉什塔:'心灵交流与心灵抗性。',半吸血鬼:'攀爬、黑暗视觉与噬咬。',诅咒之裔:'妖精魔法与诅咒。',复生者:'死而复生的韧性和前世记忆。',星界精灵:'星光步、出神与一个光系戏法。',自动侏儒:'机械造物，未穿甲时 AC 为 13 + 敏捷。',诘弗人:'火器专长和星界火花。',鼯猴人:'滑翔与灵巧双足。',流浆体:'无定形躯体、屏息和酸毒抗性。',螳螂人:'甲壳 13 + 敏捷，次级手臂和心灵交流。',象人:'坚韧体格、象鼻，天然护甲 12 + 体质。',维多肯人:'精密工作与精神韧性。',析米克混合体:'按等级选择动物强化。',狮族人:'利爪、黑暗视觉和威慑咆哮。',匠偶:'选择构装起源并记录附加特质。'
 };
-const raceAliases={'龟人':'象龟人','斑猫人':'猫人','战铸体':'战铸','影灵':'莎达凯','卓尔':'卓尔精灵','阿斯玛':'阿斯莫','山地矮人':'矮人','丘陵矮人':'矮人','森林侏儒':'侏儒','岩侏儒':'侏儒','轻足半身人':'半身人','强心半身人':'半身人','高等精灵':'高等精灵','炼狱提夫林':'提夫林','冥界提夫林':'提夫林','深渊提夫林':'提夫林'};
+const raceAliases={'鸟羽人':'鸟人','人马':'半人马','费尔伯格人':'费尔博格','天狗':'鸦人','雅灵':'艾拉德林','地底侏儒':'深侏儒','梭螺鱼人':'特里同','色彩龙裔':'五色龙裔','半血裔':'半吸血鬼','巫咒之子':'诅咒之裔','象族':'象人','维多肯':'维多肯人','析米克混生体':'析米克混合体','狮族':'狮族人','龟人':'象龟人','斑猫人':'猫人','战铸体':'战铸','影灵':'莎达凯','卓尔':'卓尔精灵','阿斯玛':'阿斯莫','山地矮人':'矮人','丘陵矮人':'矮人','森林侏儒':'侏儒','岩侏儒':'侏儒','轻足半身人':'半身人','强心半身人':'半身人','高等精灵':'高等精灵','炼狱提夫林':'提夫林','冥界提夫林':'提夫林','深渊提夫林':'提夫林'};
 const raceKey=d=>Object.hasOwn(raceAliases,d.race)?raceAliases[d.race]:d.race;
 const raceOK=d=>enabled(d,d.racePack);
 const lineageNotes={
@@ -114,11 +118,11 @@ function speedForVersion(d,version){
 }
 function raceRows(d){
  const core=unique([...edition(d).refs.filter(x=>x.group==='种族').map(x=>x.name),'高等精灵','木精灵','卓尔精灵','森林侏儒','岩侏儒',...(d.version==='2014'?['山地矮人','丘陵矮人','轻足半身人','强心半身人']:['阿斯莫','炼狱提夫林','冥界提夫林','深渊提夫林'])]);
- return [['',core],...Object.entries(extraRaces).filter(([id])=>enabled(d,id)).map(([id,v])=>[id,v.split(' ')])].flatMap(([pack,list])=>list.map(name=>{
+ return raceChoices(d,[['',core],...Object.entries(extraRaces).filter(([id])=>enabled(d,id)).map(([id,v])=>[id,v.split(' ')])].flatMap(([pack,list])=>list.map(name=>{
  const k=raceKey({race:name}),speed=baseSpeed(d.version,name,pack);
  const note=(pack||d.version==='2024'?lineageNotes[name]:null)||originDetails[k]||'按团内规则记录种族特质。';
  return {name,pack,speed,note,book:modulesBase.find(m=>m[0]===pack)?.[1]||'玩家手册 '+d.version}
- }))
+ })))
 }
 const elfCantrips=d=>classList({version:d.version,job:'法师'}).filter(k=>!canon(d,k).level&&checkPack(d,k));
 function elfCantrip(d){
@@ -149,7 +153,7 @@ function innate(d){
 }
 function raceSpeed(d){
  const monk=jobLevel(d,'武僧');
- return d.speed+(ownsFeat(d,'飙速跑者')||ownsFeat(d,'灵活移动')?10:0)+(monk>=2&&!worn(d,'armor')&&!worn(d,'shield')?10+5*[6,10,14,18].filter(n=>n<=monk).length:0)+(d.conditions.includes('剑歌')&&activeCareer(d,'法师')==='剑咏者'&&!worn(d,'shield')&&(!worn(d,'armor')||suitOf(worn(d,'armor'))[1]==='轻甲')?10:0)
+ return stateSpeed(d,d.speed+(jobLevel(d,'野蛮人')>=5&&(!worn(d,'armor')||suitOf(worn(d,'armor'))[1]!=='重甲')?10:0)+(ownsFeat(d,'万化本质')?5:0)+(songActive(d)?10:0)+(ownsFeat(d,'飙速跑者')||ownsFeat(d,'灵活移动')?10:0)+(monk>=2&&!worn(d,'armor')&&!worn(d,'shield')?10+5*[6,10,14,18].filter(n=>n<=monk).length:0)+(d.conditions.includes('剑歌')&&activeCareer(d,'法师')==='剑咏者'&&!worn(d,'shield')&&(!worn(d,'armor')||suitOf(worn(d,'armor'))[1]==='轻甲')?10:0))
 }
 
 const suitTable=[
@@ -227,13 +231,16 @@ function defense(d){
  if(['蜥蜴人','自动侏儒','螳螂人'].includes(r))add('scales','天然护甲',13+dex,'13 + 敏捷 '+signed(dex));
  if(r==='象人')add('natural','天然护甲',12+mod(d,2),'12 + 体质 '+signed(mod(d,2)));
  }
+ if(!suit&&pathIs(d,4995))add('genie','巨灵流光 · FR',10+dex+mod(d,5),'10 + 敏捷 '+signed(dex)+' + 魅力 '+signed(mod(d,5)));
+ if(jobLevel(d,'拳斗士')&&!shield&&(!suit||suitOf(suit)[1]==='轻甲'))add('boxer','钢颚铁护',12+mod(d,2),'12 + 体质 '+signed(mod(d,2)));
  const shieldOK=shield&&(old||trainedIn(d,'盾牌'));
  if(shieldOK)boost(shield.name,2);
  if(shield&&!shieldOK)warnings.push('2024 版需要盾牌受训才能获得盾牌加值。');
  if(shield&&jobLevel(d,'武僧'))warnings.push('持盾期间武僧无甲防御暂停。');
  if(r==='战铸')boost('整合防护',1);
  if(d.conditions.includes('剑歌')){
- if(activeCareer(d,'法师')==='剑咏者'&&(!suit||suitOf(suit)[1]==='轻甲')&&!shield)boost('剑歌',Math.max(1,mod(d,3)));
+ if(songActive(d)||activeCareer(d,'法师')==='剑咏者'&&(!suit||suitOf(suit)[1]==='轻甲')&&!shield)boost('剑歌',Math.max(1,mod(d,3)));
+ else if(pathIs(d,4999))warnings.push('费伦版剑歌需要卸下护甲和盾牌。');
  else warnings.push('剑歌需要剑咏者子职，且不能持盾或穿中甲、重甲。')
  }
  for(const x of effects(d)){
@@ -272,7 +279,7 @@ const magicPowers={
 const magicNotes={
  'Ring of Protection':'佩戴并同调后，AC 和所有豁免 +1。','Cloak of Protection':'穿戴并同调后，AC 和所有豁免 +1。','Bracers of Defense':'同调后未穿甲且未持盾时，AC +2。','Bag of Holding':'可容纳大量物品的异次元空间。','Adamantine Armor':'穿戴时针对你的重击变为普通命中。','Mithral Armor':'穿戴时免除该护甲的力量需求和隐匿劣势。','Boots of Elvenkind':'依靠安静移动的隐匿检定获得优势。','Amulet of Health':'同调后体质至少为 19。数值需手动调整。','Cloak of Elvenkind':'披上兜帽时可以更好地隐匿。','Ring of Spell Storing':'可存储总计五环的法术，由施法来源记录具体法术。','Ring of Invisibility':'激活隐形，注意攻击和施法等终止条件。','Winged Boots':'消耗可用时间获得飞行速度。','Goggles of Night':'获得或延长黑暗视觉。','Immovable Rod':'按下按钮使权杖固定。'
 };
-function portraitChooserRows(current){return Object.keys(profiles).map((job,artIndex)=>({name:jobAlias(job),meta:jobBlurb[job],artIndex,art:'<div class="portrait '+portrait({job})+'"></div>',selected:artIndex===current}))}
+function portraitChooserRows(current){return Object.keys(profiles).slice(0,16).map((job,artIndex)=>({name:jobAlias(job),meta:jobBlurb[job],artIndex,art:'<div class="portrait '+portrait({job})+'"></div>',selected:artIndex===current}))}
 const rarityCN={'Common':'普通','Uncommon':'非普通','Rare':'珍稀','Very Rare':'极珍稀','Very rare':'极珍稀','Legendary':'传说','Artifact':'神器','Varies':'不定'};
 const potionRolls={'Potion of Healing':[2,2],'Potion of Greater Healing':[4,4],'Potion of Superior Healing':[8,8],'Potion of Supreme Healing':[10,20]};
 const specialSuits={'Glamoured Studded Leather':2,'Dwarven Plate':11,'Plate Armor of Etherealness':11,'Dragon Scale Mail':5,'Demon Armor':11,'Glamoured Studded Leather Armor':2,'Armor of Invulnerability':11,'Elven Chain':4};
@@ -310,6 +317,7 @@ function createItem(d,t,wear=false,attune=false){
  const {powers=[],dc=0,description,book,...fields}=t;
  const x={count:1,equipped:false,capacity:0,reset:'手动',bonus:0,note:'',...fields,uid:++d.serial,charges:t.capacity||0};
  d.bag.push(x);
+ if(x.tier)applyDailyPowers(d,x);
  if(wear)equipItem(d,x,true);
  if(attune&&x.requires&&!attuneError(d,x))x.attuned=true;
  for(const [k,cost,limit=cost,castLevel] of powers){
@@ -319,10 +327,11 @@ function createItem(d,t,wear=false,attune=false){
  return x
 }
 function sheetACEffect(d,k){return ({3:'护盾术',19:'法师护甲',46:'加速术',377:'虔诚护盾'})[k]||''}
-function clearFocus(d){if(d.focusId===46||d.focusId===377)d.conditions=d.conditions.filter(t=>t!==sheetACEffect(d,d.focusId));d.focusName='';delete d.focusId;d.conditions=d.conditions.filter(t=>t!=='专注')}
+function clearFocus(d){if(d.focusId===46||d.focusId===377)d.conditions=d.conditions.filter(t=>t!==sheetACEffect(d,d.focusId));d.focusName='';delete d.focusId;delete d.focusSteady;d.conditions=d.conditions.filter(t=>t!=='专注')}
 function checkOnSelf(d,k){const name=sheetACEffect(d,k);if(!name||k===19&&worn(d,'armor'))return false;if(!d.conditions.includes(name))d.conditions.push(name);return true}
 function itemPayments(d,k,s){
  const a=[],n=spellDef(d,k).level,base=Math.max(n,s.castLevel||0);
+ if(s.daily)return [{label:'每日次数',left:s.record.left,ring:base,cost:1,run(){if(s.record.left)s.record.left--}}];
  if(s.cost===0&&s.pay==='不限')return [{label:'不消耗充能',left:Infinity,ring:base,cost:0,run(){}}];
  const scaled=s.maxCost>1&&/^Wand of (Fireballs|Lightning Bolts|Magic Missiles)$/.test(s.item.magicKey);
  const max=scaled?(d.version==='2014'?Math.min(7,10-base):3):Math.max(s.cost,s.maxCost||0);
@@ -335,7 +344,7 @@ function itemPayments(d,k,s){
 }
 function validField(d){
  const numeric=(n,l,h)=>n==null||Number.isInteger(n)&&n>=l&&n<=h,word=x=>x==null||typeof x==='string'&&x.length<=200;
- return [d.guard,d.racePack,d.background,d.training.armor].every(word)&&numeric(d.elfCantrip,0,999)&&numeric(d.artIndex,0,15)&&numeric(d.acOffset,-30,30)&&numeric(d.raceStat,0,5)&&(d.coins==null||Array.isArray(d.coins)&&d.coins.length===4&&d.coins.every(n=>numeric(n,0,9999999)))&&numeric(d.gold,0,9999999)&&
+ return [d.guard,d.racePack,d.background,d.training.armor].every(word)&&(numeric(d.elfCantrip,0,999)||Number.isInteger(d.elfCantrip)&&!!info[d.elfCantrip])&&numeric(d.artIndex,0,15)&&numeric(d.acOffset,-30,30)&&numeric(d.raceStat,0,5)&&(d.coins==null||Array.isArray(d.coins)&&d.coins.length===4&&d.coins.every(n=>numeric(n,0,9999999)))&&numeric(d.gold,0,9999999)&&
  (d.inspired==null||typeof d.inspired==='boolean')&&(!d.featPacks||typeof d.featPacks==='object'&&Object.values(d.featPacks).every(word))&&
  d.bag.every(x=>(x.attuned==null||typeof x.attuned==='boolean')&&[x.pack,x.kind,x.magicKey,x.requires,x.rarity].every(word)&&numeric(x.suit,0,12)&&numeric(x.checkBonus,-10,10)&&numeric(x.dcBonus,-10,10)&&numeric(x.defenseBonus,-10,10)&&numeric(x.saveBonus,-10,10)&&numeric(x.spellAttack,-10,10)&&numeric(x.weight,0,9999))&&
  d.sources.every(s=>numeric(s.castLevel,0,9)&&numeric(s.maxCost,0,999)&&word(s.pack))

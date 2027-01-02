@@ -8,17 +8,17 @@ function initialParty(){
 function ensureFields(d){
  d.spent??={};d.spellBonus??=0;d.path??=false;initBook(d);return modernize(d);
 }
-function portrait(d){const n=d.artIndex??Object.keys(profiles).indexOf(d.job);return n>=12?'expedition extra'+(n-12):['mage','priest','fighter'][n]||'role role'+((n-3)%9)}
+function portrait(d){const n=d.artIndex??({邪狱使:12,督军:2,铳士:13,怪物猎人:14,拳斗士:6,血族:15,魔战士:11})[d.job]??Object.keys(profiles).indexOf(d.job);return n>=12?'expedition extra'+(n-12):['mage','priest','fighter'][n]||'role role'+((n-3)%9)}
 function roster(){
  const one=(d,i)=>btn('switch:'+i,
  '<div class="portrait '+portrait(d)+'"></div><div class="plateTint"></div><div class="plateFrame"></div>'+
  '<div class="plateText"><div class="plateTop">'+ico('rank')+'<span>'+d.level+' 级</span><i></i>'+esc(d.careers.map(q=>jobAlias(q.job)).join(' / '))+'</div>'+
  '<b class="plateName">'+esc(d.name)+'</b><div class="plateMeta">'+esc(d.race)+'<span>·</span>'+(d.version==='2014'?'5.1':'5.2')+'</div>'+
- '<div class="plateCount">'+ico('heart')+'<b>'+d.hp+'</b><small>/ '+d.max+'</small>'+meter(d)+'</div></div>','characterPlate');
+ '<div class="plateCount">'+ico('heart')+'<b>'+d.hp+'</b><small>/ '+hitLimit(d)+'</small>'+meter(d)+'</div></div>','characterPlate');
  return '<section class="folio"><div class="coverHead"><div class="coverName">'+ico('icosahedron')+'<h1>角色册</h1></div><div class="flex">'+small('import','upload','导入')+ib('folioMenu','ellipsis-vertical','角色册选项')+'</div></div>'+
  '<div class="filigree"><i></i></div><div class="partyList">'+state.cards.map(one).join('')+'</div>'+
  btn('new',ico('plus')+'创建角色','newEntry')+
- '<div class="center misc">'+small('refs:0','book-open','规则库')+'<i></i>'+small('template','download','角色卡模板')+'</div>'+updateButton()+'</section>'
+ '<div class="center misc">'+small('atlas','book-open','规则库')+'<i></i>'+small('template','download','角色卡模板')+'</div>'+updateButton()+'</section>'
 }
 
 
@@ -33,8 +33,8 @@ function resourceList(){
 function abilityPanel(){
  const race=raceRows(c).find(r=>r.name===c.race&&r.pack===(c.racePack||'')),innateNames=innate(c).map(x=>spellDef(c,x.k).name).join('、');
  const entries=careerFeatures({...c,features:[]});
- return section('专长',small('pickFeat','search','选择专长'))+card(pickedList(c)||row('pickFeat','circle-plus','添加专长','搜索名称或按规则书选择'))+
- section('起源',small('edit','pencil','编辑'))+card('<div class="pad"><b>'+esc(tagLine(c.race,c.background))+'</b><p class="hint">'+esc(raceOK(c)?race?.note||'自定义种族':'来源已暂停')+'</p>'+(innateNames?'<div class="sub">种族法术 · '+esc(innateNames)+'</div>':'')+'</div>')+
+ return pathTools(c)+section('专长',small('pickFeat','search','选择专长'))+card(pickedList(c)||row('pickFeat','circle-plus','添加专长','搜索名称或按规则书选择'))+
+ section('起源',small('edit','pencil','编辑'))+card('<div class="pad"><b>'+esc(tagLine(c.race,c.background))+'</b><p class="hint">'+esc(raceOK(c)?race?.note||'自定义种族':'来源已暂停')+'</p>'+(innateNames?'<div class="sub">种族法术 · '+esc(innateNames)+'</div>':'')+pageButton(race?.page)+'</div>'+originPanel(c))+
  (resources(c).length?section('可用能力')+resourceList():'')+section('职业特性')+
  card(entries.map(f=>'<details class="featureLine"><summary>'+esc(f.title)+'</summary><p class="readable">'+esc(f.text)+'</p></details>').join('')||empty('暂无职业特性'))+
  (c.notes?section('其他特性与笔记')+card('<div class="pad readable">'+esc(c.notes)+'</div>'):'')+referenceBlock()
@@ -46,7 +46,8 @@ function abilityPanel(){
 function power(i){
  const r=resources(c)[i];
  let body=hint(r.text)+panel(roll('剩余次数',r.max===Infinity?'不限':r.left+' / '+r.max)+roll('恢复时机',r.recharge));
- if(r.left&&r.id==='arcane'){
+ if(r.id==='songFR'&&(worn(c,'armor')||worn(c,'shield')||songActive(c)))body+=hint(songActive(c)?'剑歌已生效，可在状态中结束。':'卸下护甲与盾牌后可以启动剑歌。');
+ else if(r.left&&r.id==='arcane'){
  const inputs=caps(c).slice(0,5).map((m,j)=>m>c.slots[j]?num(rings[j+1]+' · 缺 '+(m-c.slots[j]),'recover'+j,0,0,m-c.slots[j]):'').join('');
  body+=inputs?'<form data-form="arcane">'+section('选择要恢复的法术位')+'<div class="grid three">'+inputs+'</div><p id="recoveryHint" class="hint"></p>'+buttons('<button class="btn">短休后使用奥术回想</button>')+'</form>':hint('可恢复的法术位已满。');
  }else if(r.left&&r.id==='wind'){
@@ -105,12 +106,12 @@ function specialForm(form){
 
  case 'wind':{
  const total=integer('windRoll')+jobLevel(c,'战士'),old=c.hp;
- commit(()=> '回气 · 恢复 '+(c.hp-old)+' 点生命',()=>{c.hp=Math.min(c.hp+total,c.max);spend('wind')});return true;}
+ commit(()=> '回气 · 恢复 '+(c.hp-old)+' 点生命',()=>{c.hp=Math.min(c.hp+total,hitLimit(c));spend('wind')});return true;}
  case 'arcane':{
  const amounts=c.slots.map((_,j)=>$('#recover'+j)?integer('recover'+j):0);
  const cost=amounts.reduce((s,v,j)=>s+v*(j+1),0);
  if(!cost||cost>Math.ceil(jobLevel(c,'法师')/2)){$('#recoveryHint').textContent='本次可恢复的总环阶为 1 至 '+Math.ceil(jobLevel(c,'法师')/2)+'。';return true}
- commit('奥术回想 · 恢复共 '+cost+' 环',()=>{c.slots=c.slots.map((v,i)=>v+amounts[i]);spend('arcane')});return true;}
+ commit('奥术回想 · 恢复共 '+cost+' 环',()=>{c.slots=c.slots.map((v,i)=>v+amounts[i]);spend('arcane');if(pathIs(c,4999))c.spent.songFR=Math.max(0,(c.spent.songFR||0)-1)});return true;}
  }
 }
 function spend(id){c.spent[id]=(c.spent[id]||0)+1}

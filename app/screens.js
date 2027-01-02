@@ -30,7 +30,7 @@ function fieldSubmit(form,i){
 function fieldClick(a,i,j){
  const x=c.bag[i];
  switch(a){
- case 'folioMenu':show('角色册',card(row('refs:0','book-open','规则库')+row('template','download','角色卡模板')+row('credit','info','资料来源与许可')+(nativeUpdates?row('updates','download','检查更新','行旅 '+appVersion):''))+hint('行旅 · '+appVersion));break;
+ case 'folioMenu':show('角色册',card(row('atlas','book-open','规则库')+row('template','download','角色卡模板')+row('credit','info','资料来源与许可')+(nativeUpdates?row('updates','download','检查更新','行旅 '+appVersion):''))+hint('行旅 · '+appVersion));break;
  case 'inspire':commit(c.inspired?'已使用英雄激励':'获得英雄激励',()=>c.inspired=!c.inspired);break;
  case 'focusEnd':commit('已结束专注',()=>clearFocus(c));break;
  case 'shieldEnd':commit('护盾术结束',()=>c.conditions=c.conditions.filter(x=>x!=='护盾术'));break;
@@ -51,18 +51,18 @@ function fieldClick(a,i,j){
  show('钱币',formBox('money',num('金币 GP','gold',c.gold,0,9999999)+'<div class="grid">'+num('铂金币 PP','pp',pp,0,9999999)+num('银币 SP','sp',sp,0,9999999)+num('琥珀金币 EP','ep',ep,0,9999999)+num('铜币 CP','cp',cp,0,9999999)+'</div>','保存钱币'));break}
  case 'hideBagFilter':bagQuery='';filter=0;render();break;
  case 'addOptions':show('添加物品',card(row('magicStock','wand-sparkles','魔法物品','法杖、护甲、戒指与其他奇物')+row('normalStock','swords','常规装备','武器、护甲与冒险用品')+row('item:-1','pencil','自定义物品','填写名称、效果与充能')));break;
- case 'quickRules':show('本卡规则',card(row('ruleSet','settings-2','切换版本与扩展',versionLabel(c))+row('refs:0','book-open','查阅规则库','职业、专长、物品与状态')));break;
+ case 'quickRules':show('本卡规则',card(row('ruleSet','settings-2','切换版本与扩展',versionLabel(c))+row('atlas','book-open','查阅规则库','按书名、简称或条目查找')));break;
  default:return false
  }
  return true
 }
 function bagResults(){
  const q=bagQuery.trim().toLowerCase();
- const arr=c.bag.map((x,i)=>({x,i})).filter(({x})=>[x.name,x.kind,x.type,x.magicKey,x.note].join(' ').toLowerCase().includes(q)&&
+ const arr=c.bag.map((x,i)=>({x,i})).filter(({x})=>matchTerms(findTerms(q),x.pack||pagePack(x.atlasPage)||coreBook(c),searchKey([x.name,x.kind,x.type,x.magicKey,x.note,sourceWords(x.pack||pagePack(x.atlasPage))].join(' ')))&&
  [true,x.equipped,!!x.magicKey||x.requires,x.type==='武器',x.type==='消耗品',x.attuned][filter]);
  if(!arr.length)return empty('没有符合条件的物品')+buttons(block('hideBagFilter','查看全部','alt'));
  return card(arr.map(({x,i})=>{
- const paused=!enabled(c,x.pack),details=tagLine(x.kind||x.type,paused?'暂停':x.equipped?'已装备':'',x.attuned?'已同调':x.requires?'需同调':'',x.bonus?'强化 +'+x.bonus:'');
+ const paused=!enabled(c,x.pack),details=tagLine(shortPack(x.pack||pagePack(x.atlasPage)),x.kind||x.type,paused?'暂停':x.equipped?'已装备':'',x.attuned?'已同调':x.requires?'需同调':'',x.bonus?'强化 +'+x.bonus:'');
  return btn('item:'+i,itemEmblem(x)+'<div class="grow"><b>'+esc(x.name)+'</b><div class="sub">'+esc(details)+'</div></div>'+
  (x.capacity?'<div class="right"><b>'+x.charges+' / '+x.capacity+'</b><small>充能</small></div>':'<span class="qty">× '+x.count+'</span>')+ico('chevron-right','arrow'),'entry'+(paused||!x.count?' muted':''))
  }).join(''))
@@ -71,7 +71,7 @@ page.addEventListener('input',e=>{if(e.target.id==='findItems'){bagQuery=e.targe
 function tabsBar(action,chosen,labels){return '<div class="tabsBar">'+labels.map((s,i)=>btn(action+':'+i,s,chosen===i?'current':'')).join('')+'</div>'}
 const shortSources=d=>d.careers.map(q=>jobAlias(q.job)+' '+q.level+' 级').join(' / ');
 const passport=(d,i)=>'<div class="portrait '+portrait(d)+'"></div>';
-const meter=d=>'<div class="slimHealth"><div style="width:'+Math.round(d.hp/d.max*100)+'%"></div></div>';
+const meter=d=>'<div class="slimHealth"><div style="width:'+Math.round(d.hp/hitLimit(d)*100)+'%"></div></div>';
 function bagPage(){
  const items=c.bag.reduce((n,x)=>n+x.count,0);
  return header('背包',ib('addOptions','plus','添加物品'))+'<div class="wrap bag">'+

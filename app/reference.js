@@ -6,7 +6,7 @@ function importSpells(pack){
  const d=clone(c),b=d.book,list=pack.spells,group=pack.group;
  if(!Array.isArray(list)||!list.length||list.length>500||typeof group!=='string'||!group.trim()||['全部','未分组','＋ 新建分组'].includes(group))throw Error();
  if(!b.groups.includes(group))b.groups.push(group);
- let id=Math.max(999,...Object.keys(b.edits).map(Number)),count=0;
+ let id=lastCustomId(d),count=0;
  for(const v of list){
  if(!v||typeof v!=='object'||Array.isArray(v))throw Error();
  if(Object.values(b.edits).some(e=>e.name===v.name&&e.level===v.level))continue;
@@ -18,9 +18,9 @@ function importSpells(pack){
  }catch{show('扩展包格式有误',hint('请核对模板中的分组、法术名称、学派和环阶。每包最多 500 个法术，当前法术书未改变。')+buttons(block('packFile','下载模板')))}
 }
 function spellSource(k){
- const v=canon(c,k);if(!v)return '';if(v.extra)return hint(esc(modulesBase.find(m=>m[0]===v.extra)[1]+' · '+v.classes.join('、')+' · 摘要，升环按团内规则结算'));
+ const v=canon(c,k);if(!v)return '';if(v.extra||v.atlas)return hint(esc(tagLine(bookOf(c,v.extra||pagePack(v.page)),v.title,v.duration,v.parts)))+hint(esc(v.classes.map(jobAlias).join('、')))+pageButton(v.page,v.anchor);
  const tag=[v.focus?'专注':'',v.ritual?'仪式':'',v.duration,v.parts].filter(Boolean).join(' · ');
- return '<details class="reference"><summary>'+esc(tag)+'<small>'+esc(v.title)+' · '+(edition(c).spells[k]?c.version:'其他版本')+' 原文</small></summary><p>'+esc(v.classes.join('、')+'\n\n'+v.full)+'</p></details>';
+ return '<details class="reference"><summary>'+esc(tag)+'<small>'+esc(v.title)+' · '+(edition(c).spells[k]?c.version:'其他版本')+' 原文</small></summary><p>'+esc(v.classes.join('、')+'\n\n'+v.full)+'</p></details>'+pageButton(v.page,v.anchor);
 }
 const groups=['职业','装备','魔法物品','状态','专长','背景','种族','种族特性'];
 function refArticle(v){
@@ -28,7 +28,7 @@ function refArticle(v){
 }
 function referenceBlock(){
  const list=edition(c).refs.filter(x=>jobsOf(c).some(j=>j.job===x.job&&x.level<=j.level&&(!x.sub||hasPath(j)))).sort((a,b)=>a.level-b.level);
- return section('职业规则',small('refs:0','library','规则库'))+'<details class="reference"><summary>'+careerLabel(c)+'（'+list.length+'）<small>含可选特性 · 英文原文</small></summary>'+list.map(refArticle).join('')+'</details>';
+ return section('职业规则',small('atlas','library','规则库'))+'<details class="reference"><summary>'+careerLabel(c)+'（'+list.length+'）<small>含可选特性 · 英文原文</small></summary>'+list.map(refArticle).join('')+'</details>';
 }
 function openRefs(i){
  const selector=tab===-1?select('版本','refYear',['2014','2024'],c.version):'';

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),read=n=>fs.readFileSync(__dirname+'/'+n,'utf8');
-new Function('require',read('rules.js')+'\n'+read('engine.js')+'\n'+read('field.js')+'\n'+
+new Function('require',read('rules.js')+'\n'+read('engine.js')+'\n'+read('field.js')+'\n'+read('atlas.js')+'\n'+read('links.js')+'\n'+
  "const weaponTypes=Object.keys(data[2024].arms).map(Number),types=['物品','装备','消耗品','武器'];"+
  read('forms.js').split('function valid(d)')[1].split('function importCard')[0].replace(/^\s*\{/,'function valid(d){')+'\n'+
  '('+exercise.toString()+')()')(require);
@@ -12,7 +12,7 @@ for(const version of ['2014','2024'])for(const job of Object.keys(profiles))for(
  for(const k of spells(d))a.ok(guide(d,k).rows.length>0)
  a.ok(features(d));a.ok(resources(d));finishShort(d);longRest(d);round(d);
 }
-console.log('640 class / edition / level combinations passed');
+console.log(Object.keys(profiles).length*40+' class / edition / level combinations passed');
 const x=modernize(character());x.stats[4]=15;x.stats[1]=16;
 a.deepEqual([0,2,3].map(rank=>{x.skills[3]={rank,extra:0};return skillValue(x,3).total}),[3,6,9]);
 for(let i=0;i<3;i++)levelUp(x,'牧师',5,'生命领域');
